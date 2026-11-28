@@ -13,6 +13,10 @@ RUN pip install --no-cache-dir "numpy<1.24" "pandas<2" "scikit-learn>=0.24,<1.3"
 # image pipeline) imports cv2 at startup, so replace opencv with the headless build.
 RUN pip uninstall -y opencv-python && pip install --no-cache-dir opencv-python-headless
 
+# autoPyTorch 0.2.1 predates ConfigSpace 0.7's API change (CategoricalHyperparameter
+# no longer accepts default_value=None); pin the contemporary version.
+RUN pip install --no-cache-dir "ConfigSpace>=0.5,<0.7"
+
 WORKDIR /work
 COPY run_autopytorch.py /work/run_autopytorch.py
 
