@@ -47,3 +47,11 @@ Date format: YYYY-MM-DD.
 - **Why**: the codes (-2..8) are not linearly spaced in meaning; embeddings let the MLP
   learn the gap between "paid duly" and "2 months delay". The switch makes the choice
   testable rather than baked in.
+
+## 2026-11-28 — Auto-PyTorch budget: 900 s × 5 seeds
+- **Decision**: five container runs (seeds 0–4) with `total_walltime_limit=900` s each
+  instead of one long 1500 s run.
+- **Alternatives**: one seed with a bigger budget (no confidence intervals), fewer seeds.
+- **Why**: the assignment requires ≥5 seeds with mean ± CI for every final method; five
+  searches at 900 s fit the CPU budget (~1.5 h) and each still completes dozens of
+  Auto-PyTorch evaluations on 25.5k rows.

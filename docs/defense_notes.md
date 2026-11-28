@@ -108,3 +108,15 @@ It is a config switch, so the claim is testable.
 on train only; the split is persisted and shared; searches optimise validation score;
 test appears only in `Benchmark` and in the container's final evaluation after its
 search finished; the LLM never receives test numbers.
+
+## Headline numbers to remember
+
+- Split 21,000/4,500/4,500; positives 22.1%.
+- Optuna: 60 trials, 1,057 s, 31 pruned; best val ROC-AUC 0.7923 (2-layer 25→86 GELU,
+  Adam lr 2.8e-3, 5,186 params) → test 0.7758 ± 0.0026.
+- LLM loop: 5 iterations, best val 0.7864 → test 0.7681 ± 0.0030.
+- Auto-PyTorch: 900 s × 5 seeds → test 0.7674 ± 0.0137; inference ≈4.2 s per 1k rows
+  (ensemble) vs ≈1.4 ms for the Optuna MLP.
+- LightGBM reference: test 0.7788 (deterministic → zero-width CI); naive prior: 0.5.
+- Validation→test gap of the Optuna winner (0.792→0.776) = winner's curse over 60
+  trials; expected and honest.

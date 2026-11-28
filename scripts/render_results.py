@@ -19,7 +19,10 @@ METHOD_LABELS = {
     "optuna_tpe": ("Optuna TPE (NAS)", "Optuna TPE (поиск архитектуры)"),
     "llm_guided": ("LLM-designed MLP", "Архитектура, предложенная LLM"),
     "autopytorch": ("Auto-PyTorch (Docker)", "Auto-PyTorch (Docker)"),
-    "lightgbm_reference": ("LightGBM reference (defaults)", "LightGBM (эталон, параметры по умолчанию)"),
+    "lightgbm_reference": (
+        "LightGBM reference (defaults)",
+        "LightGBM (эталон, параметры по умолчанию)",
+    ),
     "naive_prior": ("Naive prior baseline", "Наивный базовый уровень (априорная вероятность)"),
 }
 
@@ -99,7 +102,14 @@ def main() -> None:
         render(
             rows,
             0,
-            ["Method", "Test ROC-AUC (±95% CI)", "PR-AUC (±95% CI)", "Params", "Train s", "Inference ms/1k"],
+            [
+                "Method",
+                "Test ROC-AUC (±95% CI)",
+                "PR-AUC (±95% CI)",
+                "Params",
+                "Train s",
+                "Inference ms/1k",
+            ],
         )
     )
     print("\n### Russian\n")
@@ -107,7 +117,14 @@ def main() -> None:
         render(
             rows,
             1,
-            ["Метод", "ROC-AUC на тесте (±95% ДИ)", "PR-AUC (±95% ДИ)", "Параметры", "Обучение, с", "Инференс, мс/1k"],
+            [
+                "Метод",
+                "ROC-AUC на тесте (±95% ДИ)",
+                "PR-AUC (±95% ДИ)",
+                "Параметры",
+                "Обучение, с",
+                "Инференс, мс/1k",
+            ],
         )
     )
 
