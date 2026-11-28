@@ -1,0 +1,30 @@
+{
+  "name": "llm_iteration_3",
+  "layers": [
+    {
+      "width": 128,
+      "activation": "gelu",
+      "dropout": 0.35,
+      "normalization": "batch"
+    },
+    {
+      "width": 64,
+      "activation": "gelu",
+      "dropout": 0.35,
+      "normalization": "batch"
+    },
+    {
+      "width": 32,
+      "activation": "gelu",
+      "dropout": 0.2,
+      "normalization": "batch"
+    }
+  ],
+  "optimizer": "adamw",
+  "learning_rate": 0.0005,
+  "weight_decay": 0.001,
+  "batch_size": 256,
+  "embedding_dim": 12,
+  "use_embeddings": true,
+  "label_smoothing": 0.0
+}

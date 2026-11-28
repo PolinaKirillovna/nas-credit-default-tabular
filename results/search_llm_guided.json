@@ -1,0 +1,199 @@
+{
+  "method": "llm_guided",
+  "best_spec": {
+    "name": "llm_iteration_3",
+    "layers": [
+      {
+        "width": 128,
+        "activation": "gelu",
+        "dropout": 0.35,
+        "normalization": "batch"
+      },
+      {
+        "width": 64,
+        "activation": "gelu",
+        "dropout": 0.35,
+        "normalization": "batch"
+      },
+      {
+        "width": 32,
+        "activation": "gelu",
+        "dropout": 0.2,
+        "normalization": "batch"
+      }
+    ],
+    "optimizer": "adamw",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.001,
+    "batch_size": 256,
+    "embedding_dim": 12,
+    "use_embeddings": true,
+    "label_smoothing": 0.0
+  },
+  "best_val_score": 0.7863917304066697,
+  "n_trials": 5,
+  "search_seconds": 131.80032342099912,
+  "history": [
+    {
+      "number": 1,
+      "state": "COMPLETE",
+      "value": 0.7838867662133778,
+      "params": {
+        "name": "llm_iteration_1",
+        "layers": [
+          {
+            "width": 256,
+            "activation": "gelu",
+            "dropout": 0.25,
+            "normalization": "batch"
+          },
+          {
+            "width": 128,
+            "activation": "gelu",
+            "dropout": 0.25,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "batch_size": 512,
+        "embedding_dim": 8,
+        "use_embeddings": true,
+        "label_smoothing": 0.0
+      },
+      "epochs_run": 15,
+      "train_seconds": 14.513293195999722
+    },
+    {
+      "number": 2,
+      "state": "COMPLETE",
+      "value": 0.7856275672227042,
+      "params": {
+        "name": "llm_iteration_2",
+        "layers": [
+          {
+            "width": 128,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          },
+          {
+            "width": 64,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0005,
+        "weight_decay": 0.001,
+        "batch_size": 512,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.0
+      },
+      "epochs_run": 38,
+      "train_seconds": 35.61796411099931
+    },
+    {
+      "number": 3,
+      "state": "COMPLETE",
+      "value": 0.7863917304066697,
+      "params": {
+        "name": "llm_iteration_3",
+        "layers": [
+          {
+            "width": 128,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          },
+          {
+            "width": 64,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          },
+          {
+            "width": 32,
+            "activation": "gelu",
+            "dropout": 0.2,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0005,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.0
+      },
+      "epochs_run": 21,
+      "train_seconds": 25.261764479000703
+    },
+    {
+      "number": 4,
+      "state": "COMPLETE",
+      "value": 0.7823370776851447,
+      "params": {
+        "name": "llm_iteration_4",
+        "layers": [
+          {
+            "width": 128,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "layer"
+          },
+          {
+            "width": 64,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "layer"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0003,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.0
+      },
+      "epochs_run": 40,
+      "train_seconds": 40.279018032999375
+    },
+    {
+      "number": 5,
+      "state": "COMPLETE",
+      "value": 0.7854411859583222,
+      "params": {
+        "name": "llm_iteration_5",
+        "layers": [
+          {
+            "width": 160,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          },
+          {
+            "width": 64,
+            "activation": "gelu",
+            "dropout": 0.35,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0005,
+        "weight_decay": 0.001,
+        "batch_size": 512,
+        "embedding_dim": 16,
+        "use_embeddings": true,
+        "label_smoothing": 0.0
+      },
+      "epochs_run": 17,
+      "train_seconds": 14.141565587999139
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+name: llm_iteration_1
+layers:
+  - {width: 256, activation: gelu, dropout: 0.25, normalization: batch}
+  - {width: 128, activation: gelu, dropout: 0.25, normalization: batch}
+optimizer: adamw
+learning_rate: 0.001
+weight_decay: 0.0001
+batch_size: 512
+embedding_dim: 8

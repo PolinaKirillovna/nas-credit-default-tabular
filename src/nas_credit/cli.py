@@ -11,7 +11,7 @@ import pandas as pd
 import typer
 import yaml
 
-from nas_credit.config import ExperimentConfig, set_global_seed
+from nas_credit.config import ExperimentConfig, configure_torch, set_global_seed
 from nas_credit.evaluation.benchmark import Benchmark
 from nas_credit.evaluation.statistics import confidence_interval
 from nas_credit.experiment import prepare_data
@@ -46,6 +46,7 @@ def download_data(config: str = CONFIG_OPTION) -> None:
     """Fetch the dataset from OpenML, cache it and persist the split."""
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
     typer.echo(
         f"train={len(data.y_train)} val={len(data.y_val)} test={len(data.y_test)} "
@@ -58,6 +59,7 @@ def run_optuna(config: str = CONFIG_OPTION) -> None:
     """Optuna TPE architecture search on train/validation."""
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
     searcher = OptunaSearcher(
         experiment_config.optuna,
@@ -87,6 +89,7 @@ def train_spec(
     """
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(seed)
+    configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
     raw = yaml.safe_load(Path(spec_path).read_text(encoding="utf-8"))
     raw.setdefault("name", Path(spec_path).stem)
@@ -117,6 +120,7 @@ def run_llm(config: str = CONFIG_OPTION) -> None:
     """Replay all LLM-proposed architectures and record the search history."""
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
     searcher = LLMGuidedSearcher(
         LLM_ITERATIONS_DIR,
@@ -162,6 +166,7 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     """Final test-split benchmark of all best specs + references (5 seeds, CIs)."""
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
 
     specs: dict[str, MLPSpec] = {}

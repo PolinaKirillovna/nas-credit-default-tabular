@@ -41,6 +41,7 @@ class TrainingConfig:
     eval_batch_size: int = 4096
     num_workers: int = 0
     device: str = "cpu"
+    num_threads: int = 4
 
 
 @dataclass(frozen=True)
@@ -116,3 +117,8 @@ def set_global_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+
+
+def configure_torch(training: TrainingConfig) -> None:
+    """Bound CPU thread usage so parallel experiments do not oversubscribe."""
+    torch.set_num_threads(training.num_threads)
