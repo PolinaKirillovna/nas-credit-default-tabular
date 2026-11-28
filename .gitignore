@@ -25,3 +25,6 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# Project-rules file lives in ~/.claude/CLAUDE.md, not in the repo.
+CLAUDE.md
