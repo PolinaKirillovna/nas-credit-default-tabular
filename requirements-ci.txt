@@ -1,0 +1,18 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+lightgbm==4.7.0
+matplotlib==3.11.2
+mypy==2.4.1
+numpy==1.26.4
+openml==0.15.1
+optuna==5.1.0
+pandas==2.2.3
+pytest==9.2.0
+pytest-cov==7.1.0
+PyYAML==6.0.4
+ruff==0.17.6
+scikit-learn==1.9.1
+scipy==1.17.1
+seaborn==0.13.2
+torch==2.2.2
+typer==0.29.3
+pre_commit==4.7.0

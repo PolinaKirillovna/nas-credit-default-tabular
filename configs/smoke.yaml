@@ -1,0 +1,17 @@
+# Tiny budget for the end-to-end smoke test (CI and fresh-clone check).
+seed: 42
+
+training:
+  max_epochs: 2
+  patience: 2
+
+optuna:
+  n_trials: 2
+  timeout_s: 300
+  n_startup_trials: 1
+  n_warmup_epochs: 1
+
+benchmark:
+  seeds: [0, 1]
+  inference_rows: 200
+  inference_repeats: 3

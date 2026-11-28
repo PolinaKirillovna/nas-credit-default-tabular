@@ -1,0 +1,27 @@
+# Data and large artifacts are never committed.
+data/raw/
+results/autopytorch_scratch/
+results/*.db
+*.parquet
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.eggs/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nas-credit"
+version = "0.1.0"
+description = "Neural architecture search for credit default prediction on tabular data"
+authors = [{ name = "Polina Derevitskaia" }]
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "RET", "PTH",
+    "PL", "RUF", "D", "ANN", "S", "ERA",
+]
+ignore = [
+    # D203/D213 conflict with D211/D212 required by the Google convention.
+    "D203", "D213",
+    # Project rule: configs/results are frozen dataclasses, mutable class attrs don't occur;
+    # RUF012 misfires on intentionally shared tuples of constants.
+    "RUF012",
+    # PLR0913/PLR0917: trainers/searchers take data + config via constructor injection;
+    # grouping them into one object would only add indirection.
+    "PLR0913", "PLR0917",
+    # ANN401: **overrides in test helpers legitimately take Any.
+    "ANN401",
+    # N803/N806: X and y are the standard math symbols for features/target
+    # (sklearn convention), documented in docstrings where used.
+    "N803", "N806",
+]
+# The project naming rule forbids leading underscores, so throwaway values are
+# named unused_* instead of _.
+dummy-variable-rgx = "^unused_"
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests: asserts are the point (S101); magic numbers in fixtures/expected values
+# are clearer inline (PLR2004); per-test docstrings would only repeat the name (D1).
+"tests/*" = ["S101", "PLR2004", "D100", "D101", "D102", "D103", "D104"]
+# The container runner targets Python 3.8 inside Docker and is not part of src/.
+"docker/*" = ["ALL"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["nas_credit"]
+# Third-party scientific libraries ship no type stubs.
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]

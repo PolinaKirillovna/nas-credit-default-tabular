@@ -1,0 +1,11 @@
+name: nas-lab
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - llvm-openmp  # LightGBM's libomp runtime on macOS
+  - pip
+  - pip:
+      - -r requirements.txt
+      - -e .
