@@ -52,6 +52,10 @@ convention = "google"
 "tests/*" = ["S101", "PLR2004", "D100", "D101", "D102", "D103", "D104"]
 # The container runner targets Python 3.8 inside Docker and is not part of src/.
 "docker/*" = ["ALL"]
+# Results renderer: Cyrillic table labels are intentional (Russian report);
+# long lines are Markdown table rows; the package import is deferred so the
+# script can print partial tables before the package is installed.
+"scripts/render_results.py" = ["RUF001", "E501", "PLC0415"]
 
 [tool.mypy]
 python_version = "3.11"
