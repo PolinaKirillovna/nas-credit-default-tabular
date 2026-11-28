@@ -1,0 +1,57 @@
+[
+  {
+    "seed": 0,
+    "search_seconds": 902.563145160675,
+    "test_roc_auc": 0.7721982236431802,
+    "test_pr_auc": 0.5468980456184739,
+    "test_log_loss": 0.5078115537316672,
+    "inference_ms_per_1k": 2202.454924583435,
+    "best_config": "",
+    "statistics": "autoPyTorch results:\n\tDataset name: 4023591c-eb44-11f1-8001-5a1a0b8551eb\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7701384729429207\n\tNumber of target algorithm runs: 10\n\tNumber of successful target algorithm runs: 1\n\tNumber of crashed target algorithm runs: 1\n\tNumber of target algorithms that exceeded the time limit: 7\n\tNumber of target algorithms that exceeded the memory limit: 1\n",
+    "wall_seconds": 947.2046471600006
+  },
+  {
+    "seed": 1,
+    "search_seconds": 899.6544115543365,
+    "test_roc_auc": 0.7770031326389437,
+    "test_pr_auc": 0.5504614992946041,
+    "test_log_loss": 0.5662365856277484,
+    "inference_ms_per_1k": 4198.871493339539,
+    "best_config": "",
+    "statistics": "autoPyTorch results:\n\tDataset name: 71446626-eb46-11f1-8001-b66757ff8ba0\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7781986656782802\n\tNumber of target algorithm runs: 10\n\tNumber of successful target algorithm runs: 5\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 5\n\tNumber of target algorithms that exceeded the memory limit: 0\n",
+    "wall_seconds": 969.7196204970023
+  },
+  {
+    "seed": 2,
+    "search_seconds": 899.5663244724274,
+    "test_roc_auc": 0.7499884586986287,
+    "test_pr_auc": 0.5434755831295746,
+    "test_log_loss": 0.6300467167483709,
+    "inference_ms_per_1k": 4406.459212303162,
+    "best_config": "",
+    "statistics": "autoPyTorch results:\n\tDataset name: b3a31c62-eb48-11f1-8001-a6d68b18f19b\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7569660489251298\n\tNumber of target algorithm runs: 11\n\tNumber of successful target algorithm runs: 4\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 6\n\tNumber of target algorithms that exceeded the memory limit: 1\n",
+    "wall_seconds": 967.4127422150013
+  },
+  {
+    "seed": 3,
+    "search_seconds": 900.7670471668243,
+    "test_roc_auc": 0.7746773811998653,
+    "test_pr_auc": 0.5446155090181461,
+    "test_log_loss": 0.6332808763040402,
+    "inference_ms_per_1k": 7405.05576133728,
+    "best_config": "",
+    "statistics": "autoPyTorch results:\n\tDataset name: f34a6a9b-eb4a-11f1-8001-ae8245c4aba8\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7718373610081541\n\tNumber of target algorithm runs: 10\n\tNumber of successful target algorithm runs: 5\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 5\n\tNumber of target algorithms that exceeded the memory limit: 0\n",
+    "wall_seconds": 1012.3123832670026
+  },
+  {
+    "seed": 4,
+    "search_seconds": 907.8833949565887,
+    "test_roc_auc": 0.7633250417565718,
+    "test_pr_auc": 0.5522452921364969,
+    "test_log_loss": 0.5289034722075838,
+    "inference_ms_per_1k": 4239.09318447113,
+    "best_config": "",
+    "statistics": "autoPyTorch results:\n\tDataset name: 4e05aa2b-eb4d-11f1-8001-6e5fead9d954\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7488978502594515\n\tNumber of target algorithm runs: 10\n\tNumber of successful target algorithm runs: 3\n\tNumber of crashed target algorithm runs: 1\n\tNumber of target algorithms that exceeded the time limit: 6\n\tNumber of target algorithms that exceeded the memory limit: 0\n",
+    "wall_seconds": 968.9199816680011
+  }
+]
