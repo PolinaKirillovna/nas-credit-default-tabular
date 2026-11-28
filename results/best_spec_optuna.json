@@ -1,0 +1,24 @@
+{
+  "name": "optuna_best",
+  "layers": [
+    {
+      "width": 25,
+      "activation": "gelu",
+      "dropout": 0.3625094521868848,
+      "normalization": "none"
+    },
+    {
+      "width": 86,
+      "activation": "gelu",
+      "dropout": 0.308614182063088,
+      "normalization": "none"
+    }
+  ],
+  "optimizer": "adam",
+  "learning_rate": 0.0028312780796964855,
+  "weight_decay": 0.0002909900473857385,
+  "batch_size": 128,
+  "embedding_dim": 8,
+  "use_embeddings": true,
+  "label_smoothing": 0.0
+}
