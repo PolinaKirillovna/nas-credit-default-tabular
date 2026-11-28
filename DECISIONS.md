@@ -55,3 +55,15 @@ Date format: YYYY-MM-DD.
 - **Why**: the assignment requires ≥5 seeds with mean ± CI for every final method; five
   searches at 900 s fit the CPU budget (~1.5 h) and each still completes dozens of
   Auto-PyTorch evaluations on 25.5k rows.
+
+## 2026-11-28 — Auto-PyTorch container: headless OpenCV
+- **Decision**: replace `opencv-python` with `opencv-python-headless` inside the image.
+- **Why**: imgaug (pulled in by Auto-PyTorch's image pipeline) imports cv2 at startup,
+  and the slim base image has no X11/GL shared libraries (libxcb). Headless OpenCV
+  removes the dependency instead of installing a GUI stack into a batch container.
+
+## 2026-11-28 — Auto-PyTorch container: ConfigSpace pinned below 0.7
+- **Decision**: `pip install "ConfigSpace>=0.5,<0.7"` as the final image layer.
+- **Why**: autoPyTorch 0.2.1 passes `default_value=None` to CategoricalHyperparameter,
+  which ConfigSpace ≥0.7 rejects; the contemporary 0.6.x accepts it. Verified with a
+  90-second in-container smoke search before relaunching the full runs.
