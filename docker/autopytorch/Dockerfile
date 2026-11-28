@@ -9,6 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --no-cache-dir "numpy<1.24" "pandas<2" "scikit-learn>=0.24,<1.3" pyarrow && \
     pip install --no-cache-dir autoPyTorch==0.2.1
 
+# The slim image has no X/GL shared libraries; imgaug (pulled in by Auto-PyTorch's
+# image pipeline) imports cv2 at startup, so replace opencv with the headless build.
+RUN pip uninstall -y opencv-python && pip install --no-cache-dir opencv-python-headless
+
 WORKDIR /work
 COPY run_autopytorch.py /work/run_autopytorch.py
 
