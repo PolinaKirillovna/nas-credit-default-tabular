@@ -115,8 +115,10 @@ search finished; the LLM never receives test numbers.
 - Optuna: 60 trials, 1,057 s, 31 pruned; best val ROC-AUC 0.7923 (2-layer 25→86 GELU,
   Adam lr 2.8e-3, 5,186 params) → test 0.7758 ± 0.0026.
 - LLM loop: 5 iterations, best val 0.7864 → test 0.7681 ± 0.0030.
-- Auto-PyTorch: 900 s × 5 seeds → test 0.7674 ± 0.0137; inference ≈4.2 s per 1k rows
-  (ensemble) vs ≈1.4 ms for the Optuna MLP.
+- Auto-PyTorch: 900 s search + ~102 s refit × 5 seeds → ensemble test 0.7645 ± 0.0134,
+  2–3 members, 0.67–2.60 M params; inference ≈6.0 s per 1k rows vs ≈1 ms for the
+  Optuna MLP. Best single member (193,186 params, identical in all seeds) retrained
+  with our Trainer: 0.7655 ± 0.0045 — on the shared learning-curve figure.
 - LightGBM reference: test 0.7788 (deterministic → zero-width CI); naive prior: 0.5.
 - Validation→test gap of the Optuna winner (0.792→0.776) = winner's curse over 60
   trials; expected and honest.

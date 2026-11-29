@@ -67,3 +67,26 @@ Date format: YYYY-MM-DD.
 - **Why**: autoPyTorch 0.2.1 passes `default_value=None` to CategoricalHyperparameter,
   which ConfigSpace ≥0.7 rejects; the contemporary 0.6.x accepts it. Verified with a
   90-second in-container smoke search before relaunching the full runs.
+
+## 2026-11-29 — Enhanced container export: ensemble composition, refit timing, architecture
+- **Decision**: the container script additionally reports the fitted ensemble (member
+  identifiers, per-member and total parameter counts), a separately timed `api.refit`
+  on train+validation, and the exact torch layer structure of the best single member.
+- **Alternatives**: parse Auto-PyTorch's SMAC run history on the host (fragile across
+  versions), or report search-time metrics only.
+- **Why**: the review requires the Auto-PyTorch parameter count, refit time separate
+  from search time, and enough architecture detail to retrain the best pipeline with
+  the project Trainer.
+
+## 2026-11-29 — Auto-PyTorch best member retrained with the project-default recipe
+- **Decision**: `best_member_spec` translates the exported layer list into an
+  `MLPSpec` (`autopytorch_best`) and the shared benchmark retrains it for 5 seeds with
+  per-epoch validation logging; it appears on the common learning-curve figure.
+- **Alternatives**: use Auto-PyTorch's own per-epoch logs (not exposed through the
+  0.2.1 container API), or skip the architecture on the shared figure.
+- **Why**: the review requires every searched architecture on one learning-curve
+  figure. Two approximations, both documented: (a) autoPyTorch 0.2.1 returns an empty
+  incumbent dict, so the training recipe is the project default (AdamW 1e-3, batch
+  256, our preprocessing with embeddings) rather than Auto-PyTorch's internal one;
+  (b) the shaped backbone's final activation-free linear layer maps to a plain ReLU
+  layer because `LayerSpec` always applies an activation.

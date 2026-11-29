@@ -24,10 +24,11 @@ Test split (4,500 clients, never seen during any search), mean ± 95% t-interval
 
 | Method | Test ROC-AUC (±95% CI) | PR-AUC (±95% CI) | Params | Train s | Inference ms/1k |
 |---|---|---|---|---|---|
-| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.3 | 6.3 |
-| Optuna TPE (NAS) | 0.7758 ± 0.0026 | 0.5505 ± 0.0041 | 5,186 | 34.5 | 1.4 |
-| LLM-designed MLP | 0.7681 ± 0.0030 | 0.5476 ± 0.0044 | 27,593 | 27.2 | 1.8 |
-| Auto-PyTorch (Docker) | 0.7674 ± 0.0137 | 0.5475 ± 0.0047 | ensemble | 902 (search) | 4239.1 |
+| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.2 | 5.0 |
+| Optuna TPE (NAS) | 0.7758 ± 0.0026 | 0.5505 ± 0.0041 | 5,186 | 30.7 | 1.0 |
+| LLM-designed MLP | 0.7681 ± 0.0030 | 0.5476 ± 0.0044 | 27,593 | 21.0 | 1.8 |
+| Auto-PyTorch best pipeline (retrained) | 0.7655 ± 0.0045 | 0.5421 ± 0.0075 | 206,345 | 17.5 | 3.9 |
+| Auto-PyTorch (Docker, ensemble) | 0.7645 ± 0.0134 | 0.5475 ± 0.0077 | ensemble | 907 (search) | 6024.7 |
 | Naive prior baseline | 0.5000 | 0.2211 | 0 | 0.0 | ~0 |
 
 LightGBM's intervals are zero because without bagging it is deterministic across
@@ -59,12 +60,13 @@ python -m nas_credit.cli run-autopytorch --budget-s 900 --seeds 0,1,2,3,4
 
 For a credit scoring API the decisive trade-off is ranking quality vs latency and
 operability. The Optuna-found MLP (5,186 parameters) delivers reference-level ranking
-(ROC-AUC 0.776 vs 0.779) at 1.4 ms per 1,000 clients — comfortably inside any batch or
+(ROC-AUC 0.776 vs 0.779) at ~1 ms per 1,000 clients — comfortably inside any batch or
 online SLA — while the Auto-PyTorch ensemble pays ~3 orders of magnitude more latency
-(4.2 s per 1,000) for *worse* and less stable quality (±0.014 across seeds) at this CPU
-budget. Conclusion for the lender: tune a compact model with a cheap search (TPE) and
-keep LightGBM as the operational default; reserve AutoML ensembles for offline analyses
-where latency is irrelevant.
+(6.0 s per 1,000) for *worse* and less stable quality (±0.013 across seeds) at this CPU
+budget; even its best single pipeline, retrained under our protocol, needs 40× the
+parameters for −0.010 ROC-AUC. Conclusion for the lender: tune a compact model with a
+cheap search (TPE) and keep LightGBM as the operational default; reserve AutoML
+ensembles for offline analyses where latency is irrelevant.
 
 ## Repository map
 
