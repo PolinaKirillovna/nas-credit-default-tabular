@@ -64,6 +64,19 @@ class OptunaConfig:
 
 
 @dataclass(frozen=True)
+class MultiObjectiveConfig:
+    """Budget for the NSGA-II accuracy/size study (brief item 4)."""
+
+    n_trials: int = 60
+    timeout_s: int | None = 3600
+    n_folds: int = 5
+    max_epochs: int = 20
+    patience: int = 5
+    sampler_seed: int = 42
+    study_name: str = "mlp-nsga"
+
+
+@dataclass(frozen=True)
 class BenchmarkConfig:
     """Final evaluation protocol (test split, repeated seeds)."""
 
@@ -80,6 +93,7 @@ class ExperimentConfig:
     data: DataConfig = field(default_factory=DataConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
     optuna: OptunaConfig = field(default_factory=OptunaConfig)
+    multiobjective: MultiObjectiveConfig = field(default_factory=MultiObjectiveConfig)
     benchmark: BenchmarkConfig = field(default_factory=BenchmarkConfig)
     results_dir: Path = Path("results")
     figures_dir: Path = Path("reports/figures")
@@ -94,6 +108,7 @@ class ExperimentConfig:
             data=DataConfig(**coerce_paths(raw.get("data", {}), {"raw_dir", "splits_dir"})),
             training=TrainingConfig(**raw.get("training", {})),
             optuna=OptunaConfig(**raw.get("optuna", {})),
+            multiobjective=MultiObjectiveConfig(**raw.get("multiobjective", {})),
             benchmark=benchmark_from(raw.get("benchmark", {})),
             results_dir=Path(raw.get("results_dir", "results")),
             figures_dir=Path(raw.get("figures_dir", "reports/figures")),

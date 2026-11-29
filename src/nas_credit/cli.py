@@ -30,9 +30,14 @@ from nas_credit.reference import naive_baseline, run_lightgbm_reference
 from nas_credit.search.autopytorch_search import AutoPyTorchRunner, best_member_spec
 from nas_credit.search.base import SearchResult
 from nas_credit.search.llm_search import LLMGuidedSearcher
+from nas_credit.search.multiobjective import MultiObjectiveSearcher
 from nas_credit.search.optuna_search import OptunaSearcher, select_top_specs
 from nas_credit.training.trainer import Trainer
-from nas_credit.visualization.plots import plot_learning_curves, plot_pareto
+from nas_credit.visualization.plots import (
+    plot_learning_curves,
+    plot_pareto,
+    plot_pareto_front,
+)
 
 app = typer.Typer(add_completion=False, help="NAS for credit default prediction")
 
@@ -84,6 +89,59 @@ def run_optuna(config: str = CONFIG_OPTION) -> None:
     save_search_result(experiment_config.results_dir, searcher.name, result)
     result.best_spec.to_json(experiment_config.results_dir / "best_spec_optuna.json")
     typer.echo(f"Best val ROC-AUC: {result.best_val_score:.4f} ({result.n_trials} trials)")
+
+
+@app.command()
+def run_multiobjective(config: str = CONFIG_OPTION) -> None:
+    """NSGA-II accuracy/size search; writes the Pareto front and production spec."""
+    experiment_config = ExperimentConfig.from_yaml(config)
+    set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
+    data = prepare_data(experiment_config)
+    trainval_rows = np.concatenate([data.indices.train, data.indices.val])
+    searcher = MultiObjectiveSearcher(
+        experiment_config.multiobjective,
+        experiment_config.training,
+        data.X_raw.iloc[trainval_rows],
+        data.y_raw.iloc[trainval_rows],
+        pay_as_categorical=experiment_config.data.pay_as_categorical,
+        seed=experiment_config.seed,
+    )
+    result = searcher.search()
+
+    experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "pareto_front": [
+            {"cv_roc_auc": point.cv_roc_auc, "n_parameters": point.n_parameters}
+            for point in result.pareto_front
+        ],
+        "production": {
+            "cv_roc_auc": result.production.cv_roc_auc,
+            "n_parameters": result.production.n_parameters,
+        },
+        "search_seconds": result.search_seconds,
+        "history": result.history,
+    }
+    (experiment_config.results_dir / "search_nsga.json").write_text(
+        json.dumps(payload, indent=2, default=str), encoding="utf-8"
+    )
+    result.production.spec.to_json(experiment_config.results_dir / "best_spec_production.json")
+    completed = [
+        (float(row["cv_roc_auc"]), int(row["n_parameters"]))
+        for row in result.history
+        if row.get("state") == "COMPLETE" and row.get("cv_roc_auc")
+    ]
+    plot_pareto_front(
+        [(point.cv_roc_auc, point.n_parameters) for point in result.pareto_front],
+        completed,
+        (result.production.cv_roc_auc, result.production.n_parameters),
+        experiment_config.figures_dir / "pareto_cv_params.png",
+    )
+    production = result.production
+    typer.echo(
+        f"Pareto points: {len(result.pareto_front)}; "
+        f"production {production.n_parameters} params @ CV {production.cv_roc_auc:.4f}"
+    )
 
 
 @app.command()

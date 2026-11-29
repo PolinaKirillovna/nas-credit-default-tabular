@@ -14,6 +14,14 @@ optuna:
   max_epochs: 2
   patience: 2
 
+multiobjective:
+  n_trials: 3
+  timeout_s: 180
+  n_folds: 3
+  max_epochs: 2
+  patience: 2
+  sampler_seed: 42
+
 benchmark:
   seeds: [0, 1]
   inference_rows: 200

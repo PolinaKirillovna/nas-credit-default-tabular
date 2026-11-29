@@ -44,6 +44,50 @@ def plot_learning_curves(histories: pd.DataFrame, out_path: Path, confidence: fl
     plt.close(figure)
 
 
+def plot_pareto_front(
+    front: list[tuple[float, int]],
+    all_trials: list[tuple[float, int]],
+    production: tuple[float, int],
+    out_path: Path,
+) -> None:
+    """NSGA-II accuracy/size trade-off: Pareto front over all evaluated trials.
+
+    Args:
+        front: ``(cv_roc_auc, n_parameters)`` for each non-dominated point.
+        all_trials: ``(cv_roc_auc, n_parameters)`` for every completed trial.
+        production: The chosen production point ``(cv_roc_auc, n_parameters)``.
+        out_path: Destination PNG path.
+    """
+    figure, axes = plt.subplots(figsize=FIGURE_SIZE)
+    if all_trials:
+        trial_params = [params for unused_auc, params in all_trials]
+        trial_auc = [auc for auc, unused_params in all_trials]
+        axes.scatter(trial_params, trial_auc, s=18, color="0.75", label="all trials")
+    ordered = sorted(front, key=lambda point: point[1])
+    front_params = [params for unused_auc, params in ordered]
+    front_auc = [auc for auc, unused_params in ordered]
+    axes.plot(front_params, front_auc, "o-", color="C0", markersize=7, label="Pareto front")
+    axes.scatter(
+        [production[1]],
+        [production[0]],
+        marker="*",
+        s=260,
+        color="C3",
+        zorder=5,
+        label="production",
+    )
+    axes.set_xscale("log")
+    axes.set_xlabel("Parameter count (log scale)")
+    axes.set_ylabel("Mean 5-fold CV ROC-AUC")
+    axes.set_title("NSGA-II Pareto front: accuracy vs model size")
+    axes.legend(loc="lower right")
+    axes.grid(alpha=0.3)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    figure.tight_layout()
+    figure.savefig(out_path, dpi=FIGURE_DPI)
+    plt.close(figure)
+
+
 def plot_pareto(summary: pd.DataFrame, out_path: Path) -> None:
     """Test ROC-AUC vs inference latency — the business trade-off view."""
     figure, axes = plt.subplots(figsize=FIGURE_SIZE)
