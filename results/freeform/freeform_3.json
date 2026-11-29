@@ -1,0 +1,8 @@
+{
+  "name": "freeform_3",
+  "architecture": "Gated Residual Network (GRN/GLU blocks, TFT-style)",
+  "path": "reports/llm_iterations/freeform_3.py",
+  "val_roc_auc": 0.7828239628957914,
+  "n_parameters": 277425,
+  "fit_seconds": 118.93016643999727
+}

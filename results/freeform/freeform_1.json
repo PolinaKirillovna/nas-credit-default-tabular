@@ -1,0 +1,8 @@
+{
+  "name": "freeform_1",
+  "architecture": "FT-Transformer (feature tokenizer + transformer encoder)",
+  "path": "reports/llm_iterations/freeform_1.py",
+  "val_roc_auc": 0.7850322941383092,
+  "n_parameters": 29409,
+  "fit_seconds": 283.0036921790015
+}

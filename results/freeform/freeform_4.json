@@ -1,0 +1,8 @@
+{
+  "name": "freeform_4",
+  "architecture": "Feature-tokenizing MLP-Mixer (token-mixing + channel-mixing)",
+  "path": "reports/llm_iterations/freeform_4.py",
+  "val_roc_auc": 0.7844043326475458,
+  "n_parameters": 25798,
+  "fit_seconds": 121.09944648500823
+}

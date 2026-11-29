@@ -1,0 +1,8 @@
+{
+  "name": "freeform_2",
+  "architecture": "Deep & Cross Network v2 (explicit feature crossing + deep tower)",
+  "path": "reports/llm_iterations/freeform_2.py",
+  "val_roc_auc": 0.7809238775905203,
+  "n_parameters": 43061,
+  "fit_seconds": 11.536636831995565
+}

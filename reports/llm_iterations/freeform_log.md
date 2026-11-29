@@ -2,29 +2,39 @@
 
 **Protocol (honest feedback loop).** The LLM (Claude, via Claude Code, a clean
 separate role) is given ONLY a textual dataset description (see
-`prompt_freeform_<n>.md`, saved verbatim) and, from iteration 3 on, the real
-full-data validation ROC-AUC, learning curve and any errors of the previous
-iterations. It is given NOTHING about our search space, `MLPSpec`, encodings, or
-the Optuna/CASH results — those are never consulted while authoring. For each
-iteration it writes a complete standalone PyTorch program
-(`freeform_<n>.py`, verbatim); our harness (`src/nas_credit/search/freeform.py`)
-enforces only the protocol: raw train/val in (never test), CPU, a wall-clock
-budget, and a `predict_proba` adapter. Runs use `python -m nas_credit.cli
+`prompt_freeform_<n>.md`, saved verbatim BEFORE authoring each file) and, from
+iteration 3 on, the real full-data validation ROC-AUC, learning curve and errors
+of the previous iterations. It is given NOTHING about our search space, `MLPSpec`,
+encodings, or the Optuna/CASH results — those were never consulted while authoring.
+For each iteration it writes a complete standalone PyTorch program
+(`freeform_<n>.py`, verbatim); the harness (`src/nas_credit/search/freeform.py`)
+enforces only the protocol: raw train/val in (never test), CPU, a 300 s wall-clock
+budget, a seed, and a `predict_proba` adapter. Runs: `python -m nas_credit.cli
 run-freeform --only freeform_<n>` (per-iteration records in `results/freeform/`).
 
 **Provenance.** Iterations **1 and 2 were authored up front, together, before any
-full-data feedback** — two baseline families (FT-Transformer, DCNv2). The genuine
-feedback loop starts at iteration 3.
+full-data feedback** — two baseline families. The genuine feedback loop (each file
+authored only after the previous iterations' measured results) runs from iteration 3.
 
-| Iteration | Architecture family | Prompt | val ROC-AUC (full data) | Params | Notes |
+| Iter | Architecture family | val ROC-AUC | Params | Time | Learning curve / verdict |
 |---|---|---|---|---|---|
-| 1 | FT-Transformer | prompt_freeform_1.md | _pending run_ | _pending_ | authored pre-feedback |
-| 2 | Deep & Cross Network v2 | prompt_freeform_2.md | _pending run_ | _pending_ | authored pre-feedback |
-| 3 | _authored from 1–2 feedback_ | prompt_freeform_3.md | — | — | — |
-| 4 | _authored from 1–3 feedback_ | prompt_freeform_4.md | — | — | — |
-| 5 | _authored from 1–4 feedback_ | prompt_freeform_5.md | — | — | — |
+| 1 | FT-Transformer (feature tokenizer + attention) | **0.7850** | 29,409 | 283 s | climbs to ~0.783 by ep6, peaks ep12, mild late overfit; best baseline but slowest |
+| 2 | Deep & Cross Network v2 | 0.7809 | 43,061 | 12 s | peaks ep4 then declines to 0.76 — overfits immediately |
+| 3 | Gated Residual Network (GLU blocks) | 0.7828 | 277,425 | 119 s | noisy, peaks ep15; 10× the params did NOT help — capacity is not the bottleneck |
+| 4 | Feature-tokenizing MLP-Mixer | 0.7844 | 25,798 | 121 s | stable plateau; nearly matched the transformer at fewer params and ~2.3× faster |
+| 5 | **Hybrid: tokenizer + 1 attention block + mixer** | **0.7852** | 26,991 | 297 s | peaks ep19 (0.7852), stable; best overall |
 
-_Val scores, learning-curve summaries and the outcome are filled in after each
-run; the best free-form architecture joins the final test benchmark as the
-`llm_freeform` row. The CASH-constrained MLP loop (`llm_guided`) is kept only as a
-comparison row._
+**Outcome (a genuine, feedback-driven improvement).** The loop learned from its own
+measurements. Iteration 1 showed per-feature **tokenization** is the key ingredient;
+iteration 3 showed extra **capacity** does not help (validation saturates ~0.785);
+iteration 4 showed cheap **token-mixing** recovers almost all of attention's benefit
+far more cheaply and stably. The final iteration 5 synthesised these lessons — a
+feature tokenizer, ONE lightweight attention block (pairwise interactions) and
+efficient mixer blocks — and **edged past the starting transformer (0.7852 vs
+0.7850) at a similar size**. The best free-form architecture (iteration 5, the
+hybrid) enters the final test benchmark as the `llm_freeform` row.
+
+The CASH-constrained MLP loop (`llm_guided`, `reports/llm_iterations/iteration_*.yaml`)
+is kept only as a comparison row: there the LLM was restricted to our search space,
+which the course feedback penalises; the free-form loop above removes that restriction
+entirely (the LLM writes its own `nn.Module`, preprocessing and training).

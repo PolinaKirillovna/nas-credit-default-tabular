@@ -1,0 +1,52 @@
+{
+  "best": {
+    "name": "freeform_5",
+    "architecture": "Hybrid tokenizer + 1 attention block + MLP-Mixer blocks",
+    "path": "reports/llm_iterations/freeform_5.py",
+    "val_roc_auc": 0.7851524383687338,
+    "n_parameters": 26991,
+    "fit_seconds": 297.03261851498974
+  },
+  "history": [
+    {
+      "name": "freeform_1",
+      "architecture": "FT-Transformer (feature tokenizer + transformer encoder)",
+      "path": "reports/llm_iterations/freeform_1.py",
+      "val_roc_auc": 0.7850322941383092,
+      "n_parameters": 29409,
+      "fit_seconds": 283.0036921790015
+    },
+    {
+      "name": "freeform_2",
+      "architecture": "Deep & Cross Network v2 (explicit feature crossing + deep tower)",
+      "path": "reports/llm_iterations/freeform_2.py",
+      "val_roc_auc": 0.7809238775905203,
+      "n_parameters": 43061,
+      "fit_seconds": 11.536636831995565
+    },
+    {
+      "name": "freeform_3",
+      "architecture": "Gated Residual Network (GRN/GLU blocks, TFT-style)",
+      "path": "reports/llm_iterations/freeform_3.py",
+      "val_roc_auc": 0.7828239628957914,
+      "n_parameters": 277425,
+      "fit_seconds": 118.93016643999727
+    },
+    {
+      "name": "freeform_4",
+      "architecture": "Feature-tokenizing MLP-Mixer (token-mixing + channel-mixing)",
+      "path": "reports/llm_iterations/freeform_4.py",
+      "val_roc_auc": 0.7844043326475458,
+      "n_parameters": 25798,
+      "fit_seconds": 121.09944648500823
+    },
+    {
+      "name": "freeform_5",
+      "architecture": "Hybrid tokenizer + 1 attention block + MLP-Mixer blocks",
+      "path": "reports/llm_iterations/freeform_5.py",
+      "val_roc_auc": 0.7851524383687338,
+      "n_parameters": 26991,
+      "fit_seconds": 297.03261851498974
+    }
+  ]
+}

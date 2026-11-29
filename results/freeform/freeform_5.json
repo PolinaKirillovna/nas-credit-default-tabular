@@ -1,0 +1,8 @@
+{
+  "name": "freeform_5",
+  "architecture": "Hybrid tokenizer + 1 attention block + MLP-Mixer blocks",
+  "path": "reports/llm_iterations/freeform_5.py",
+  "val_roc_auc": 0.7851524383687338,
+  "n_parameters": 26991,
+  "fit_seconds": 297.03261851498974
+}
