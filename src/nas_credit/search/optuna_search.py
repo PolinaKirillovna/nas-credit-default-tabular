@@ -78,9 +78,7 @@ def spec_from_params(params: dict[str, Any], number: int) -> MLPSpec:
         embedding_dim=int(params["embedding_dim"]),
         label_smoothing=float(params.get("label_smoothing", 0.0)),
         preprocessing=Preprocessing(params.get("preprocessing", Preprocessing.STANDARD)),
-        numeric_embedding=NumericEmbedding(
-            params.get("numeric_embedding", NumericEmbedding.NONE)
-        ),
+        numeric_embedding=NumericEmbedding(params.get("numeric_embedding", NumericEmbedding.NONE)),
         numeric_embedding_dim=int(params.get("numeric_embedding_dim", 4)),
         block_type=BlockType(params.get("block_type", BlockType.PLAIN)),
         domain_features=bool(params.get("domain_features", False)),

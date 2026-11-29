@@ -382,9 +382,7 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     flaml_path = experiment_config.results_dir / "flaml_results.json"
     if flaml_path.exists():
         flaml_rows = json.loads(flaml_path.read_text(encoding="utf-8"))
-        results_frame = pd.concat(
-            [results_frame, pd.DataFrame(flaml_rows)], ignore_index=True
-        )
+        results_frame = pd.concat([results_frame, pd.DataFrame(flaml_rows)], ignore_index=True)
     else:
         logger.warning("No FLAML results (%s) — run the nas-flaml ceiling first", flaml_path)
 

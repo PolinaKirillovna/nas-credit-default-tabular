@@ -118,9 +118,7 @@ class Benchmark:
             "train_loss_curve": result.history["train_loss"],
         }
 
-    def evaluate_ensemble(
-        self, definition: EnsembleDefinition, seed: int
-    ) -> BenchmarkRow:
+    def evaluate_ensemble(self, definition: EnsembleDefinition, seed: int) -> BenchmarkRow:
         """Retrain every member, blend test predictions by the Caruana weights.
 
         Reported size/time are the sums over members (the whole ensemble runs at

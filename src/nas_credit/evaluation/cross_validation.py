@@ -198,18 +198,14 @@ class CrossValidatedEvaluator:
     so a trial lives or dies on its partial mean-CV curve.
     """
 
-    def __init__(
-        self, library: FoldLibrary, max_epochs: int, patience: int, device: str
-    ) -> None:
+    def __init__(self, library: FoldLibrary, max_epochs: int, patience: int, device: str) -> None:
         """Store the fold library and the shared epoch loop settings."""
         self.library = library
         self.max_epochs = max_epochs
         self.patience = patience
         self.trainer = Trainer(max_epochs=max_epochs, patience=patience, device=device)
 
-    def evaluate(
-        self, spec: MLPSpec, seed: int, callback: Callback | None = None
-    ) -> CVResult:
+    def evaluate(self, spec: MLPSpec, seed: int, callback: Callback | None = None) -> CVResult:
         """Train all folds epoch-synchronously; return the best mean-CV score."""
         runners = [FoldRunner(spec, fold, seed) for fold in self.library.for_spec(spec)]
         mean_curve: list[float] = []

@@ -108,9 +108,7 @@ def caruana_selection(
     return weights
 
 
-def blend_predictions(
-    predictions: dict[str, FloatArray], weights: dict[str, float]
-) -> FloatArray:
+def blend_predictions(predictions: dict[str, FloatArray], weights: dict[str, float]) -> FloatArray:
     """Weighted average of member probability vectors."""
     blended: FloatArray = np.zeros_like(next(iter(predictions.values())), dtype=np.float64)
     for name, weight in weights.items():

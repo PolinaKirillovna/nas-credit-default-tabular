@@ -141,9 +141,7 @@ class MLPSpec:
             use_embeddings=bool(raw.get("use_embeddings", True)),
             label_smoothing=float(raw.get("label_smoothing", 0.0)),
             preprocessing=Preprocessing(raw.get("preprocessing", Preprocessing.STANDARD)),
-            numeric_embedding=NumericEmbedding(
-                raw.get("numeric_embedding", NumericEmbedding.NONE)
-            ),
+            numeric_embedding=NumericEmbedding(raw.get("numeric_embedding", NumericEmbedding.NONE)),
             numeric_embedding_dim=int(raw.get("numeric_embedding_dim", 4)),
             block_type=BlockType(raw.get("block_type", BlockType.PLAIN)),
             domain_features=bool(raw.get("domain_features", False)),

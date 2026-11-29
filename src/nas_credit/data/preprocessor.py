@@ -63,6 +63,8 @@ def add_domain_features(features: pd.DataFrame) -> pd.DataFrame:
         enriched["delayed_count"] = (status > 0).sum(axis=1).astype(float)
         enriched["max_delay"] = status.max(axis=1).astype(float)
     return enriched
+
+
 READABLE_NAMES = {
     "x1": "LIMIT_BAL",
     "x2": "SEX",

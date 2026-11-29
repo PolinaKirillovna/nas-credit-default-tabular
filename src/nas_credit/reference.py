@@ -96,9 +96,7 @@ def tune_lightgbm_cv(
             scores.append(roc_auc_score(y.iloc[holdout_rows], proba))
         return float(np.mean(scores))
 
-    study = optuna.create_study(
-        direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed)
-    )
+    study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed))
     study.optimize(objective, n_trials=n_trials, show_progress_bar=False)
     logger.info("LightGBM CV tuning done: best mean CV ROC-AUC %.4f", study.best_value)
     return dict(study.best_params)
