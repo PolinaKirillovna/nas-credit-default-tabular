@@ -195,19 +195,19 @@ def score_on_test(
     x_test: pd.DataFrame,
     seed: int,
     time_budget_s: float,
-) -> tuple[FloatArray, int, float]:
+) -> tuple[Predictor, FloatArray, float]:
     """Fit a free-form file (train/val only) and predict test — the benchmark adapter.
 
     Returns:
-        ``(test P(default), n_parameters, fit_seconds)``. Test is used only for
-        prediction here, after fitting on train+val, exactly like the other
+        ``(fitted predictor, test P(default), fit_seconds)``. Test is used only
+        for prediction here, after fitting on train+val, exactly like the other
         benchmark methods.
     """
     fit_predictor, unused_architecture = load_fit_predictor(path)
     start = time.perf_counter()
     predictor = fit_predictor(x_train, y_train, x_val, y_val, seed, time_budget_s)
     fit_seconds = time.perf_counter() - start
-    return predictor.predict_proba(x_test), int(predictor.n_parameters), fit_seconds
+    return predictor, predictor.predict_proba(x_test), fit_seconds
 
 
 def inference_ms_per_1k(predictor: Predictor, features: pd.DataFrame, repeats: int = 10) -> float:

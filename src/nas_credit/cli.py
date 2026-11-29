@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import typer
 import yaml
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, log_loss, roc_auc_score
 
 from nas_credit.arrays import FloatArray, LabelArray
 from nas_credit.config import ExperimentConfig, configure_torch, set_global_seed
@@ -26,11 +26,16 @@ from nas_credit.evaluation.ensemble import (
 )
 from nas_credit.evaluation.split_encoding import SplitEncodings
 from nas_credit.evaluation.statistics import confidence_interval
-from nas_credit.experiment import prepare_data
+from nas_credit.experiment import ExperimentData, prepare_data
 from nas_credit.models.spec import MLPSpec
 from nas_credit.reference import naive_baseline, run_lightgbm_reference, tune_lightgbm_cv
 from nas_credit.search.autopytorch_search import AutoPyTorchRunner, best_member_spec
 from nas_credit.search.base import SearchResult
+from nas_credit.search.freeform import (
+    FreeFormLLMSearcher,
+    inference_ms_per_1k,
+    score_on_test,
+)
 from nas_credit.search.llm_search import LLMGuidedSearcher
 from nas_credit.search.multiobjective import MultiObjectiveSearcher
 from nas_credit.search.optuna_search import OptunaSearcher, select_top_specs
@@ -275,6 +280,79 @@ def train_spec(
     )
 
 
+@app.command()
+def run_freeform(
+    config: str = CONFIG_OPTION,
+    time_budget_s: int = typer.Option(300, "--budget-s", help="wall-clock budget per iteration"),
+) -> None:
+    """Run the free-form LLM loop (standalone PyTorch files) on raw train/val (item 9)."""
+    experiment_config = ExperimentConfig.from_yaml(config)
+    set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
+    data = prepare_data(experiment_config)
+    searcher = FreeFormLLMSearcher(
+        LLM_ITERATIONS_DIR,
+        data.X_raw.iloc[data.indices.train].reset_index(drop=True),
+        data.y_raw.iloc[data.indices.train].reset_index(drop=True),
+        data.X_raw.iloc[data.indices.val].reset_index(drop=True),
+        data.y_raw.iloc[data.indices.val].reset_index(drop=True),
+        seed=experiment_config.seed,
+        time_budget_s=float(time_budget_s),
+    )
+    result = searcher.search()
+    payload = {
+        "best": asdict(result.best),
+        "history": [asdict(record) for record in result.history],
+    }
+    out_path = experiment_config.results_dir / "freeform_best.json"
+    experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    typer.echo(
+        f"Free-form best: {result.best.name} ({result.best.architecture}) "
+        f"val {result.best.val_roc_auc:.4f} -> {out_path}"
+    )
+
+
+def benchmark_freeform(data: ExperimentData, experiment_config: ExperimentConfig) -> pd.DataFrame:
+    """Benchmark the best free-form predictor on test across seeds, if present."""
+    path = experiment_config.results_dir / "freeform_best.json"
+    if not path.exists():
+        logger.warning("No free-form result (%s) — run run-freeform first", path)
+        return pd.DataFrame()
+    best = json.loads(path.read_text(encoding="utf-8"))["best"]
+    indices = data.indices
+    x_raw = data.X_raw
+    y_raw = data.y_raw
+    x_train = x_raw.iloc[indices.train].reset_index(drop=True)
+    y_train = y_raw.iloc[indices.train].reset_index(drop=True)
+    x_val = x_raw.iloc[indices.val].reset_index(drop=True)
+    y_val = y_raw.iloc[indices.val].reset_index(drop=True)
+    x_test = x_raw.iloc[indices.test].reset_index(drop=True)
+    y_test = y_raw.iloc[indices.test].to_numpy()
+    budget = float(best.get("fit_seconds", 300.0) * 2)
+    rows = []
+    for seed in experiment_config.benchmark.seeds:
+        predictor, proba, fit_seconds = score_on_test(
+            Path(best["path"]), x_train, y_train, x_val, y_val, x_test, seed, budget
+        )
+        rows.append(
+            {
+                "method": "llm_freeform",
+                "seed": seed,
+                "test_roc_auc": float(roc_auc_score(y_test, proba)),
+                "test_pr_auc": float(average_precision_score(y_test, proba)),
+                "test_log_loss": float(log_loss(y_test, proba)),
+                "val_roc_auc": float(best["val_roc_auc"]),
+                "n_parameters": predictor.n_parameters,
+                "train_seconds": fit_seconds,
+                "inference_ms_per_1k": inference_ms_per_1k(predictor, x_test),
+                "epochs_run": 0,
+            }
+        )
+        logger.info("llm_freeform seed=%d test ROC-AUC %.4f", seed, rows[-1]["test_roc_auc"])
+    return pd.DataFrame(rows)
+
+
 def local_trainval_indices(n_train: int, n_val: int) -> SplitIndices:
     """Build positional train/val indices over a concatenated train+val frame."""
     return SplitIndices(
@@ -370,6 +448,9 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     results_frame = bench.run(specs)
     results_frame = pd.concat(
         [results_frame, benchmark_ensemble(bench, experiment_config)], ignore_index=True
+    )
+    results_frame = pd.concat(
+        [results_frame, benchmark_freeform(data, experiment_config)], ignore_index=True
     )
     lgbm_frame = run_lightgbm_reference(
         data.X_raw, data.y_raw, data.indices, experiment_config.benchmark

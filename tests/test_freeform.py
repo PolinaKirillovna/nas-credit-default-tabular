@@ -81,9 +81,9 @@ def test_searcher_picks_best_by_val_auc(tmp_path: Path) -> None:
 def test_score_on_test_uses_only_fit_on_trainval(tmp_path: Path) -> None:
     write_iterations(tmp_path)
     frame, labels = make_frame()
-    proba, n_parameters, fit_seconds = score_on_test(
+    predictor, proba, fit_seconds = score_on_test(
         tmp_path / "freeform_2.py", frame, labels, frame, labels, frame, seed=0, time_budget_s=5.0
     )
     assert len(proba) == len(frame)
-    assert n_parameters == 2
+    assert predictor.n_parameters == 2
     assert fit_seconds >= 0.0
