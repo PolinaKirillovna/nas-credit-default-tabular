@@ -24,8 +24,8 @@ optuna:
   n_startup_trials: 10
   n_warmup_epochs: 3
   n_folds: 5
-  max_epochs: 30           # search-time epoch budget (< training.max_epochs=60)
-  patience: 6
+  max_epochs: 20           # search-time epoch budget (< training.max_epochs=60)
+  patience: 4
   sampler_seed: 42
   study_name: mlp-nas
 
