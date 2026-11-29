@@ -53,11 +53,15 @@ Protocol — the Optuna pruning callback reports the per-epoch validation score 
 
 ## The three searches (src/nas_credit/search/)
 
-1. **OptunaSearcher** — TPE over a conditional space: depth 1–4 (per-layer widths only
-   sampled for the chosen depth — this is the "conditional per-layer params"
-   requirement), width 16–512 (log), activation, normalisation, dropout 0–0.5,
-   optimiser, lr 1e-4–1e-1 (log), weight decay 1e-7–1e-2 (log), batch size, embedding
-   dim. Objective = validation ROC-AUC. MedianPruner with 5 warm-up epochs.
+1. **OptunaSearcher** — TPE over a conditional CASH space: depth 1–4 with per-layer width
+   16–512 (log), activation, normalisation and dropout 0–0.5 (all per-layer, conditional on
+   depth); plus block type {plain, residual}, numeric embedding {none, PLE, periodic},
+   preprocessing {standard, quantile-normal}, a domain-feature switch, optimiser, lr/weight
+   decay (log), batch size, embedding dim, label smoothing. **v2 objective = mean 5-fold CV
+   ROC-AUC on train+val** (not a single split — shrinks the winner's curse), with a
+   **HyperbandPruner** over epochs as the multi-fidelity resource. A separate NSGA-II study
+   (accuracy vs size) and a Caruana ensemble over the top configs extend this — see the code
+   walkthrough below.
 2. **AutoPyTorchRunner** — Auto-PyTorch supports only Linux + Python 3.8, so it runs in
    a linux/amd64 Docker container; the host exports X/y parquet + the split JSON,
    the container searches on train+validation only (stratified holdout with exactly the
@@ -74,6 +78,83 @@ normal one — small-sample correction). Inference latency is the median of 20 r
 scoring runs of 1,000 rows. The LightGBM reference row answers "would a default
 gradient-boosting model beat all this?" and the naive prior baseline anchors the
 metrics' floor (ROC-AUC 0.5 by construction).
+
+## Categorical vs numerical — the distinction examiners probe
+
+This matters in two separate places.
+
+**In the DATA (features).** Numerical features (LIMIT_BAL, bill/payment amounts, AGE)
+have a meaningful order and distance, so we standard-scale them (or quantile-normalise,
+a v2 option) and feed them as floats. Categorical features (SEX, EDUCATION, MARRIAGE and
+the PAY_* repayment codes, which look ordinal but are not linearly spaced) have no
+meaningful arithmetic, so we integer-encode them and learn one `nn.Embedding` per column —
+the network learns the geometry (e.g. that "paid duly" and "2 months late" are far apart)
+instead of being forced to read a code difference as a distance. v2 additionally offers
+*learned numeric-feature embeddings* (piecewise-linear / periodic, Gorishniy 2022) so even
+numeric features can get a learned representation.
+
+**In the SEARCH SPACE (hyperparameters).** Same split, and it drives how each is sampled,
+mutated and modelled:
+- *Numerical hyperparameters* — width, dropout, learning rate, weight decay, batch size,
+  embedding dim. Optuna samples them with `suggest_int`/`suggest_float` (log scale for
+  lr/wd so the search is uniform across orders of magnitude); a TPE/GP surrogate models
+  them as continuous densities; a genetic operator mutates by a small step and crosses
+  over by averaging.
+- *Categorical hyperparameters* — activation, normalisation, block type, optimiser,
+  preprocessing, numeric-embedding kind. Sampled with `suggest_categorical`; no order, so
+  mutation = resample a different category and crossover = take one parent's category. The
+  builder maps the choice to a concrete `nn.Module` (activation → `nn.GELU`), never a number.
+
+**The one-hot / argmax pitfall (lecture 2).** A surrogate that lives in a numeric vector
+space (as in Lab 1's from-scratch BO) cannot read a raw category, so each categorical is
+**one-hot encoded** (one coordinate per choice). Two traps: (1) a k-choice categorical
+becomes k binary axes that can dominate Euclidean distance — hence Lab 1 excludes one-hot
+dims from its 2-D projection and gives every dim its own ARD length scale; (2) decoding a
+proposed point back to a category uses **argmax** over the one-hot block, not rounding,
+because the block rarely returns as a clean indicator. Optuna's TPE here handles
+categoricals natively (per-choice densities), so this NAS repo does not one-hot itself —
+but the same space optimised by a GP would need exactly this treatment.
+
+## Conditional (tree-shaped) search space
+
+The space is a tree, not a flat box. The root samples the DEPTH (1–4); only then do the
+per-layer leaves exist — `width_l2`, `activation_l2`, `normalization_l2`, `dropout_l2` are
+sampled **only if** depth ≥ 3 (v2 makes activation and normalisation per-layer, not shared).
+The preprocessing choice and the domain-feature switch gate which encoding — and therefore
+which input dimensionality and which PLE bin edges — the layers see. Inactive parameters
+are simply absent from the config (Optuna); when a fixed-width vector is needed for a
+surrogate they occupy their coordinate with a neutral constant. This is the "conditional
+per-layer parameters" the assignment asks for, and the reason the benchmark re-encodes per
+spec (`SplitEncodings`) instead of assuming one global encoding.
+
+## Why the test split is never used during search
+
+Three independent guards. (1) The split indices are persisted once and every searcher
+receives only train+validation. (2) The Optuna objective is a 5-fold CV **inside**
+train+validation; the NSGA-II study and the Caruana ensemble's out-of-fold predictions
+likewise; the free-form LLM loop uses `TrainValEncodings`, which fits on train, scores on
+validation and never transforms test. (3) The Auto-PyTorch container is handed only
+train+val. Test is read in exactly one place — `Benchmark` via `SplitEncodings` — after
+every search has finished. If test leaked in, the validation→test gap would vanish and the
+numbers would be dishonestly high.
+
+## Code walkthrough — v2 classes and the call path
+
+CLI (`cli.py`) is the entry point; each command builds the data once (`prepare_data`) then
+one component:
+- `run-optuna` → `OptunaSearcher` → `sample_spec` (tree-shaped CASH space) →
+  `CrossValidatedEvaluator` over a `FoldLibrary` (one fold set per preprocessing variant) →
+  writes `best_spec_optuna.json` + the trial history.
+- `run-multiobjective` → `MultiObjectiveSearcher` (NSGA-II, maximise CV ROC-AUC / minimise
+  log-params) → Pareto front + `select_production_point` → `best_spec_production.json`.
+- `build-ensemble` → `select_top_specs` from the history → `oof_predictions` per candidate →
+  `caruana_selection` → `ensemble_members.json`.
+- `run-autopytorch` → `AutoPyTorchRunner` (Docker) → per-seed JSON; `best_member_spec`
+  translates the exported layers into an `MLPSpec`.
+- `tune-lightgbm` / `flaml_ceiling` (isolated env) → reference rows.
+- `run-llm` → `LLMGuidedSearcher` over `TrainValEncodings` (full CASH, train/val only).
+- `benchmark` → `Benchmark` retrains every spec under its own `SplitEncoding`, 5 seeds,
+  mean ± 95% t-interval; `render_results.py` turns the result files into the report tables.
 
 ## Likely defense questions
 
@@ -110,6 +191,10 @@ test appears only in `Benchmark` and in the container's final evaluation after i
 search finished; the LLM never receives test numbers.
 
 ## Headline numbers to remember
+
+> Note: the numbers below are the **v1** results; the v2 re-run (per-layer CASH space,
+> CV objective, NSGA/ensemble, FLAML + larger Auto-PyTorch budget) replaces them once the
+> final benchmark completes. The conceptual sections above are already v2.
 
 - Split 21,000/4,500/4,500; positives 22.1%.
 - Optuna: 60 trials, 1,057 s, 31 pruned; best val ROC-AUC 0.7923 (2-layer 25→86 GELU,
