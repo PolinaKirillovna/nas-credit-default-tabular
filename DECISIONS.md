@@ -135,3 +135,13 @@ Date format: YYYY-MM-DD.
   (aligned by the shared fold assignment) as the selection signal.
 - **Why**: OOF predictions give an honest, leakage-free selection metric; the test split
   is only touched when the final benchmark realises the weighted ensemble.
+
+## 2026-11-29 (v2) — LightGBM pinned to one OpenMP thread (segfault fix)
+- **Decision**: all LightGBM fits in `reference.py` use `n_jobs=1` (LIGHTGBM_THREADS).
+- **Symptom**: `tune-lightgbm` and any LightGBM fit segfaulted (exit 139) once torch's
+  OpenMP runtime was active in the same process; reproduced minimally (torch matmul then
+  lgb.fit, both multi-threaded). KMP_DUPLICATE_LIB_OK=TRUE did not help; n_jobs=2 still
+  crashed; n_jobs=1 is stable even with torch at 4 threads.
+- **Why**: torch and lightgbm ship separate libomp copies; exercising both thread pools in
+  one process crashes. Pinning only LightGBM to a single thread removes the collision with
+  negligible cost (LightGBM is already fast); torch keeps its threads.

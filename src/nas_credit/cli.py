@@ -26,7 +26,7 @@ from nas_credit.evaluation.ensemble import (
 from nas_credit.evaluation.statistics import confidence_interval
 from nas_credit.experiment import prepare_data
 from nas_credit.models.spec import MLPSpec
-from nas_credit.reference import naive_baseline, run_lightgbm_reference
+from nas_credit.reference import naive_baseline, run_lightgbm_reference, tune_lightgbm_cv
 from nas_credit.search.autopytorch_search import AutoPyTorchRunner, best_member_spec
 from nas_credit.search.base import SearchResult
 from nas_credit.search.llm_search import LLMGuidedSearcher
@@ -89,6 +89,29 @@ def run_optuna(config: str = CONFIG_OPTION) -> None:
     save_search_result(experiment_config.results_dir, searcher.name, result)
     result.best_spec.to_json(experiment_config.results_dir / "best_spec_optuna.json")
     typer.echo(f"Best val ROC-AUC: {result.best_val_score:.4f} ({result.n_trials} trials)")
+
+
+@app.command()
+def tune_lightgbm(
+    config: str = CONFIG_OPTION,
+    n_trials: int = typer.Option(100, "--n-trials"),
+) -> None:
+    """Tune the LightGBM reference with Optuna under the CV protocol (brief item 8)."""
+    experiment_config = ExperimentConfig.from_yaml(config)
+    set_global_seed(experiment_config.seed)
+    data = prepare_data(experiment_config)
+    trainval_rows = np.concatenate([data.indices.train, data.indices.val])
+    params = tune_lightgbm_cv(
+        data.X_raw.iloc[trainval_rows],
+        data.y_raw.iloc[trainval_rows],
+        n_trials=n_trials,
+        n_folds=experiment_config.optuna.n_folds,
+        seed=experiment_config.seed,
+    )
+    out_path = experiment_config.results_dir / "lightgbm_tuned_params.json"
+    experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(params, indent=2), encoding="utf-8")
+    typer.echo(f"Tuned LightGBM params -> {out_path}")
 
 
 @app.command()
@@ -341,6 +364,20 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
         data.X_raw, data.y_raw, data.indices, experiment_config.benchmark
     )
     results_frame = pd.concat([results_frame, lgbm_frame], ignore_index=True)
+    tuned_params_path = experiment_config.results_dir / "lightgbm_tuned_params.json"
+    if tuned_params_path.exists():
+        tuned_params = json.loads(tuned_params_path.read_text(encoding="utf-8"))
+        tuned_frame = run_lightgbm_reference(
+            data.X_raw,
+            data.y_raw,
+            data.indices,
+            experiment_config.benchmark,
+            params=tuned_params,
+            method="lightgbm_tuned",
+        )
+        results_frame = pd.concat([results_frame, tuned_frame], ignore_index=True)
+    else:
+        logger.warning("No tuned LightGBM params (%s) — run tune-lightgbm first", tuned_params_path)
 
     experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
     results_frame.to_csv(experiment_config.results_dir / "benchmark_raw.csv", index=False)
