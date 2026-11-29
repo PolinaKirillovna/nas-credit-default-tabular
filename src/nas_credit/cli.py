@@ -23,6 +23,7 @@ from nas_credit.evaluation.ensemble import (
     blend_predictions,
     caruana_selection,
 )
+from nas_credit.evaluation.split_encoding import SplitEncodings
 from nas_credit.evaluation.statistics import confidence_interval
 from nas_credit.experiment import prepare_data
 from nas_credit.models.spec import MLPSpec
@@ -345,16 +346,16 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     except SearchError as error:
         logger.warning("Auto-PyTorch best member not benchmarked: %s", error)
 
+    encodings = SplitEncodings(
+        data.X_raw,
+        data.y_raw,
+        data.indices,
+        experiment_config.data.pay_as_categorical,
+    )
     bench = Benchmark(
         experiment_config.benchmark,
         experiment_config.training,
-        data.builder,
-        data.train,
-        data.y_train,
-        data.val,
-        data.y_val,
-        data.test,
-        data.y_test,
+        encodings,
     )
     results_frame = bench.run(specs)
     results_frame = pd.concat(
