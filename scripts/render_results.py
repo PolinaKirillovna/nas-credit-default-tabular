@@ -18,7 +18,11 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 METHOD_LABELS = {
     "optuna_tpe": ("Optuna TPE (NAS)", "Optuna TPE (поиск архитектуры)"),
     "llm_guided": ("LLM-designed MLP", "Архитектура, предложенная LLM"),
-    "autopytorch": ("Auto-PyTorch (Docker)", "Auto-PyTorch (Docker)"),
+    "autopytorch": ("Auto-PyTorch (Docker, ensemble)", "Auto-PyTorch (Docker, ансамбль)"),
+    "autopytorch_best": (
+        "Auto-PyTorch best pipeline (retrained)",
+        "Лучший конвейер Auto-PyTorch (переобучен)",
+    ),
     "lightgbm_reference": (
         "LightGBM reference (defaults)",
         "LightGBM (эталон, параметры по умолчанию)",

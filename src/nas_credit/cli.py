@@ -12,12 +12,13 @@ import typer
 import yaml
 
 from nas_credit.config import ExperimentConfig, configure_torch, set_global_seed
+from nas_credit.errors import SearchError
 from nas_credit.evaluation.benchmark import Benchmark
 from nas_credit.evaluation.statistics import confidence_interval
 from nas_credit.experiment import prepare_data
 from nas_credit.models.spec import MLPSpec
 from nas_credit.reference import naive_baseline, run_lightgbm_reference
-from nas_credit.search.autopytorch_search import AutoPyTorchRunner
+from nas_credit.search.autopytorch_search import AutoPyTorchRunner, best_member_spec
 from nas_credit.search.base import SearchResult
 from nas_credit.search.llm_search import LLMGuidedSearcher
 from nas_credit.search.optuna_search import OptunaSearcher
@@ -179,6 +180,12 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
             specs[method] = MLPSpec.from_json(path)
         else:
             logger.warning("Missing %s — run the %s search first", path, method)
+    try:
+        specs["autopytorch_best"] = best_member_spec(
+            experiment_config.results_dir / "autopytorch_scratch"
+        )
+    except SearchError as error:
+        logger.warning("Auto-PyTorch best member not benchmarked: %s", error)
 
     bench = Benchmark(
         experiment_config.benchmark,
