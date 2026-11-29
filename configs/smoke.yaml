@@ -10,6 +10,7 @@ optuna:
   timeout_s: 300
   n_startup_trials: 1
   n_warmup_epochs: 1
+  n_folds: 3
 
 benchmark:
   seeds: [0, 1]

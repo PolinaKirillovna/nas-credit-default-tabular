@@ -1,0 +1,188 @@
+"""Cross-validated spec evaluation — the v2 selection protocol (brief item 1).
+
+Single-validation scoring is replaced by the mean of ``n_folds`` stratified
+ROC-AUC values on the combined train+validation rows. Averaging over folds
+shrinks the winner's-curse gap between the search objective and the held-out
+test metric that v1 exhibited (val 0.792 → test 0.776).
+
+The ``n_folds`` fold models are trained epoch-synchronously so the mean CV
+score is defined after every epoch. This makes the epoch count a valid
+multi-fidelity resource for Optuna's ``HyperbandPruner`` (brief item 3): a
+trial can be pruned on its partial mean-CV curve exactly as the single-split
+version was pruned on its single-split curve.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+import torch
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+from nas_credit.arrays import LabelArray
+from nas_credit.data.preprocessor import EncodedData, TabularPreprocessor
+from nas_credit.models.builder import MLPBuilder, TabularMLP
+from nas_credit.models.spec import MLPSpec
+from nas_credit.training.callbacks import Callback
+from nas_credit.training.trainer import Trainer
+
+logger = logging.getLogger(__name__)
+
+MIN_POSITIVES = 1
+
+
+@dataclass(frozen=True)
+class FoldData:
+    """One cross-validation fold: encoded train/holdout plus a matching builder.
+
+    Each fold fits its own preprocessor on its own training rows (no leakage
+    across folds) and therefore carries its own :class:`MLPBuilder`, whose
+    categorical cardinalities match that fold's encoding.
+    """
+
+    train: EncodedData
+    y_train: LabelArray
+    holdout: EncodedData
+    y_holdout: LabelArray
+    builder: MLPBuilder
+
+
+@dataclass(frozen=True)
+class CVResult:
+    """Outcome of evaluating one spec with cross-validation."""
+
+    mean_val_score: float
+    fold_scores: tuple[float, ...]
+    best_epoch: int
+    epochs_run: int
+    train_seconds: float
+    mean_curve: list[float] = field(default_factory=list)
+
+
+def build_folds(
+    features: pd.DataFrame,
+    labels: pd.Series,
+    n_folds: int,
+    seed: int,
+    pay_as_categorical: bool,
+) -> list[FoldData]:
+    """Build ``n_folds`` stratified folds, each independently preprocessed.
+
+    Args:
+        features: Raw feature frame for the combined train+validation rows.
+        labels: Binary target aligned with ``features`` (standard target symbol).
+        n_folds: Number of stratified folds.
+        seed: Seed for the fold assignment.
+        pay_as_categorical: Whether PAY_* columns are embedded (preprocessor flag).
+
+    Returns:
+        One :class:`FoldData` per fold, in fold order.
+    """
+    splitter = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
+    folds: list[FoldData] = []
+    for train_rows, holdout_rows in splitter.split(features, labels):
+        preprocessor = TabularPreprocessor(pay_as_categorical=pay_as_categorical)
+        preprocessor.fit(features.iloc[train_rows])
+        builder = MLPBuilder(
+            n_numeric=preprocessor.n_numeric,
+            cat_cardinalities=preprocessor.cat_cardinalities,
+        )
+        folds.append(
+            FoldData(
+                train=preprocessor.transform(features.iloc[train_rows]),
+                y_train=labels.iloc[train_rows].to_numpy(),
+                holdout=preprocessor.transform(features.iloc[holdout_rows]),
+                y_holdout=labels.iloc[holdout_rows].to_numpy(),
+                builder=builder,
+            )
+        )
+    logger.info("Built %d CV folds (pay_as_categorical=%s)", n_folds, pay_as_categorical)
+    return folds
+
+
+class FoldRunner:
+    """Per-fold training state advanced one epoch at a time."""
+
+    def __init__(self, spec: MLPSpec, fold: FoldData, seed: int) -> None:
+        """Build a fresh model, optimiser, loss and loader for this fold."""
+        torch.manual_seed(seed)
+        self.fold = fold
+        self.model: TabularMLP = fold.builder.build(spec)
+        self.optimizer = MLPBuilder.build_optimizer(self.model, spec)
+        pos = max(int((fold.y_train == 1).sum()), MIN_POSITIVES)
+        neg = int((fold.y_train == 0).sum())
+        self.criterion: nn.Module = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(neg / pos))
+        self.loader: DataLoader[tuple[torch.Tensor, ...]] = DataLoader(
+            TensorDataset(
+                torch.from_numpy(fold.train.X_num),
+                torch.from_numpy(fold.train.X_cat),
+                torch.from_numpy(fold.y_train.astype(np.float32)),
+            ),
+            batch_size=spec.batch_size,
+            shuffle=True,
+            generator=torch.Generator().manual_seed(seed),
+        )
+
+    def step(self, trainer: Trainer) -> float:
+        """Train one epoch and return this fold's holdout ROC-AUC."""
+        trainer.run_epoch(self.model, self.loader, self.optimizer, self.criterion)
+        proba = trainer.predict_proba(self.model, self.fold.holdout)
+        return float(roc_auc_score(self.fold.y_holdout, proba))
+
+
+class CrossValidatedEvaluator:
+    """Evaluate a spec by mean K-fold ROC-AUC with epoch-synchronous folds.
+
+    The evaluator advances every fold by one epoch, averages their holdout
+    ROC-AUC, and reports that mean to the optional callback (the Optuna pruner),
+    so a trial lives or dies on its partial mean-CV curve.
+    """
+
+    def __init__(self, folds: list[FoldData], max_epochs: int, patience: int, device: str) -> None:
+        """Store the folds and the shared epoch loop settings."""
+        self.folds = folds
+        self.max_epochs = max_epochs
+        self.patience = patience
+        self.trainer = Trainer(max_epochs=max_epochs, patience=patience, device=device)
+
+    def evaluate(
+        self, spec: MLPSpec, seed: int, callback: Callback | None = None
+    ) -> CVResult:
+        """Train all folds epoch-synchronously; return the best mean-CV score."""
+        runners = [FoldRunner(spec, fold, seed) for fold in self.folds]
+        mean_curve: list[float] = []
+        best_mean, best_epoch = -float(np.inf), -1
+        best_fold_scores: tuple[float, ...] = ()
+        epochs_without_improvement = 0
+        start = time.perf_counter()
+
+        for epoch in range(self.max_epochs):
+            fold_scores = tuple(runner.step(self.trainer) for runner in runners)
+            mean_score = float(np.mean(fold_scores))
+            mean_curve.append(mean_score)
+            if mean_score > best_mean:
+                best_mean, best_epoch = mean_score, epoch
+                best_fold_scores = fold_scores
+                epochs_without_improvement = 0
+            else:
+                epochs_without_improvement += 1
+            if callback is not None:
+                callback.on_epoch_end(epoch, mean_score)
+            if epochs_without_improvement >= self.patience:
+                break
+
+        return CVResult(
+            mean_val_score=best_mean,
+            fold_scores=best_fold_scores,
+            best_epoch=best_epoch,
+            epochs_run=len(mean_curve),
+            train_seconds=time.perf_counter() - start,
+            mean_curve=mean_curve,
+        )

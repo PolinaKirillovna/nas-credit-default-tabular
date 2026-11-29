@@ -1,4 +1,5 @@
-# Full experiment: Optuna NAS budget sized for CPU (~30-60 min total search).
+# Full experiment: Optuna NAS budget sized for CPU.
+# v2: 5-fold CV objective + Hyperband multi-fidelity over 200 trials (~2-3 h search).
 seed: 42
 
 data:
@@ -17,11 +18,12 @@ training:
   device: cpu
 
 optuna:
-  n_trials: 60
-  timeout_s: 5400
-  pruner: median
+  n_trials: 200
+  timeout_s: 14400
+  pruner: hyperband
   n_startup_trials: 10
   n_warmup_epochs: 5
+  n_folds: 5
   sampler_seed: 42
   study_name: mlp-nas
 

@@ -1,4 +1,9 @@
-"""Architecture search with Optuna over a conditional MLP space."""
+"""Architecture search with Optuna over a conditional MLP space.
+
+The v2 objective is the mean of a stratified ``n_folds``-fold ROC-AUC on the
+combined train+validation rows (brief item 1), evaluated epoch-synchronously so
+Optuna's ``HyperbandPruner`` can prune on the partial mean-CV curve (item 3).
+"""
 
 from __future__ import annotations
 
@@ -7,15 +12,13 @@ import time
 from typing import Any
 
 import optuna
+import pandas as pd
 
-from nas_credit.arrays import LabelArray
 from nas_credit.config import OptunaConfig, TrainingConfig
-from nas_credit.data.preprocessor import EncodedData
-from nas_credit.models.builder import MLPBuilder
+from nas_credit.evaluation.cross_validation import CrossValidatedEvaluator, build_folds
 from nas_credit.models.spec import Activation, LayerSpec, MLPSpec, Normalization, OptimizerType
 from nas_credit.search.base import ArchitectureSearcher, SearchResult
 from nas_credit.training.callbacks import OptunaPruningCallback
-from nas_credit.training.trainer import Trainer
 
 logger = logging.getLogger(__name__)
 
@@ -39,20 +42,30 @@ class OptunaSearcher(ArchitectureSearcher):
         self,
         config: OptunaConfig,
         training: TrainingConfig,
-        builder: MLPBuilder,
-        train: EncodedData,
-        y_train: LabelArray,
-        val: EncodedData,
-        y_val: LabelArray,
+        features: pd.DataFrame,
+        labels: pd.Series,
+        pay_as_categorical: bool,
         seed: int = 42,
     ) -> None:
-        """Inject the data, the model factory and both budget configs."""
+        """Build the CV folds once, then reuse them for every trial.
+
+        Args:
+            config: Optuna budget and pruning settings.
+            training: Shared epoch-loop settings.
+            features: Raw train+validation feature frame (the search never sees test).
+            labels: Binary target aligned with ``features``.
+            pay_as_categorical: Preprocessor flag threaded into each fold.
+            seed: Seed for model init and fold assignment.
+        """
         self.config = config
         self.training = training
-        self.builder = builder
-        self.train, self.y_train = train, y_train
-        self.val, self.y_val = val, y_val
         self.seed = seed
+        folds = build_folds(
+            features, labels, config.n_folds, config.sampler_seed, pay_as_categorical
+        )
+        self.evaluator = CrossValidatedEvaluator(
+            folds, training.max_epochs, training.patience, training.device
+        )
 
     @property
     def name(self) -> str:
@@ -98,21 +111,14 @@ class OptunaSearcher(ArchitectureSearcher):
         )
 
     def objective(self, trial: optuna.trial.Trial) -> float:
-        """Train one sampled architecture and return its validation ROC-AUC."""
+        """Train one sampled architecture with CV; return its mean fold ROC-AUC."""
         spec = self.suggest_spec(trial)
-        model = self.builder.build(spec)
-        trainer = Trainer(
-            max_epochs=self.training.max_epochs,
-            patience=self.training.patience,
-            eval_batch_size=self.training.eval_batch_size,
-            device=self.training.device,
-            callbacks=(OptunaPruningCallback(trial),),
-        )
-        result = trainer.fit(model, self.train, self.y_train, self.val, self.y_val, seed=self.seed)
+        result = self.evaluator.evaluate(spec, self.seed, OptunaPruningCallback(trial))
         trial.set_user_attr("spec", spec.to_dict())
         trial.set_user_attr("train_seconds", result.train_seconds)
         trial.set_user_attr("epochs_run", result.epochs_run)
-        return result.best_val_score
+        trial.set_user_attr("fold_scores", list(result.fold_scores))
+        return result.mean_val_score
 
     def build_pruner(self) -> optuna.pruners.BasePruner:
         """Create the configured pruner (median by default, hyperband optional)."""
@@ -152,6 +158,7 @@ class OptunaSearcher(ArchitectureSearcher):
                 "params": trial.params,
                 "epochs_run": trial.user_attrs.get("epochs_run"),
                 "train_seconds": trial.user_attrs.get("train_seconds"),
+                "fold_scores": trial.user_attrs.get("fold_scores"),
             }
             for trial in study.trials
         ]

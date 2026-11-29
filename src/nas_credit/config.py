@@ -48,11 +48,12 @@ class TrainingConfig:
 class OptunaConfig:
     """Budget and pruning for the Optuna architecture search."""
 
-    n_trials: int = 60
+    n_trials: int = 200
     timeout_s: int | None = 3600
-    pruner: str = "median"
+    pruner: str = "hyperband"
     n_startup_trials: int = 10
     n_warmup_epochs: int = 5
+    n_folds: int = 5
     sampler_seed: int = 42
     study_name: str = "mlp-nas"
     storage: str | None = None

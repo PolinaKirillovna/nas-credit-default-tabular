@@ -7,6 +7,7 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import typer
 import yaml
@@ -62,14 +63,13 @@ def run_optuna(config: str = CONFIG_OPTION) -> None:
     set_global_seed(experiment_config.seed)
     configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
+    trainval_rows = np.concatenate([data.indices.train, data.indices.val])
     searcher = OptunaSearcher(
         experiment_config.optuna,
         experiment_config.training,
-        data.builder,
-        data.train,
-        data.y_train,
-        data.val,
-        data.y_val,
+        data.X_raw.iloc[trainval_rows],
+        data.y_raw.iloc[trainval_rows],
+        pay_as_categorical=experiment_config.data.pay_as_categorical,
         seed=experiment_config.seed,
     )
     result = searcher.search()
