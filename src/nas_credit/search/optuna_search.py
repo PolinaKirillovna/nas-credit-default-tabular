@@ -42,6 +42,63 @@ NUMERIC_EMBEDDING_DIM_RANGE = (2, 8)
 MAX_LABEL_SMOOTHING = 0.2
 
 
+def spec_from_params(params: dict[str, Any], number: int) -> MLPSpec:
+    """Reconstruct an :class:`MLPSpec` from a completed trial's parameter dict.
+
+    Mirrors :meth:`OptunaSearcher.suggest_spec` so saved search histories (which
+    store Optuna parameters, not the spec) can be replayed for ensembling.
+
+    Args:
+        params: The ``trial.params`` dict of a completed trial.
+        number: The trial number, used only to name the spec.
+
+    Returns:
+        The architecture the trial evaluated.
+    """
+    activation = Activation(params["activation"])
+    normalization = Normalization(params["normalization"])
+    layers = tuple(
+        LayerSpec(
+            width=int(params[f"width_l{index}"]),
+            activation=activation,
+            dropout=float(params[f"dropout_l{index}"]),
+            normalization=normalization,
+        )
+        for index in range(int(params["n_layers"]))
+    )
+    return MLPSpec(
+        name=f"optuna_trial{number}",
+        layers=layers,
+        optimizer=OptimizerType(params["optimizer"]),
+        learning_rate=float(params["learning_rate"]),
+        weight_decay=float(params["weight_decay"]),
+        batch_size=int(params["batch_size"]),
+        embedding_dim=int(params["embedding_dim"]),
+        label_smoothing=float(params.get("label_smoothing", 0.0)),
+        preprocessing=Preprocessing(params.get("preprocessing", Preprocessing.STANDARD)),
+        numeric_embedding=NumericEmbedding(
+            params.get("numeric_embedding", NumericEmbedding.NONE)
+        ),
+        numeric_embedding_dim=int(params.get("numeric_embedding_dim", 4)),
+        block_type=BlockType(params.get("block_type", BlockType.PLAIN)),
+        domain_features=bool(params.get("domain_features", False)),
+    )
+
+
+def select_top_specs(history: list[dict[str, Any]], top_k: int) -> list[MLPSpec]:
+    """Return the ``top_k`` completed trials' specs, best mean-CV score first."""
+    completed = [row for row in history if row.get("state") == "COMPLETE" and row.get("value")]
+    completed.sort(key=lambda row: float(row["value"]), reverse=True)
+    specs: list[MLPSpec] = []
+    for row in completed[:top_k]:
+        stored = row.get("spec")
+        if stored:
+            specs.append(MLPSpec.from_dict(stored))
+        else:
+            specs.append(spec_from_params(row["params"], row["number"]))
+    return specs
+
+
 class OptunaSearcher(ArchitectureSearcher):
     """TPE search over depth, width, activation, dropout, norm and optimiser.
 
@@ -185,6 +242,7 @@ class OptunaSearcher(ArchitectureSearcher):
                 "epochs_run": trial.user_attrs.get("epochs_run"),
                 "train_seconds": trial.user_attrs.get("train_seconds"),
                 "fold_scores": trial.user_attrs.get("fold_scores"),
+                "spec": trial.user_attrs.get("spec"),
             }
             for trial in study.trials
         ]

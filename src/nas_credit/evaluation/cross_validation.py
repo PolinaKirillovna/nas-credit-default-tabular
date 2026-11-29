@@ -26,7 +26,7 @@ from sklearn.model_selection import StratifiedKFold
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from nas_credit.arrays import LabelArray
+from nas_credit.arrays import FloatArray, LabelArray
 from nas_credit.data.preprocessor import EncodedData, TabularPreprocessor
 from nas_credit.models.builder import MLPBuilder, TabularMLP
 from nas_credit.models.numeric_embeddings import quantile_bin_edges
@@ -241,3 +241,21 @@ class CrossValidatedEvaluator:
             train_seconds=time.perf_counter() - start,
             mean_curve=mean_curve,
         )
+
+    def oof_predictions(self, spec: MLPSpec, seed: int) -> tuple[FloatArray, LabelArray]:
+        """Return aligned out-of-fold probabilities and labels for a spec.
+
+        Each fold model is trained with early stopping on its own holdout and
+        then predicts that holdout, so every row is scored exactly once by a
+        model that never trained on it. The fold order is shared across specs
+        (identical stratified assignment), so the returned vectors align across
+        candidates and can be stacked for Caruana selection.
+        """
+        oof_parts: list[FloatArray] = []
+        label_parts: list[LabelArray] = []
+        for fold in self.library.for_spec(spec):
+            model = fold.builder.build(spec)
+            self.trainer.fit(model, fold.train, fold.y_train, fold.holdout, fold.y_holdout, seed)
+            oof_parts.append(self.trainer.predict_proba(model, fold.holdout))
+            label_parts.append(fold.y_holdout)
+        return np.concatenate(oof_parts), np.concatenate(label_parts)

@@ -11,10 +11,18 @@ import numpy as np
 import pandas as pd
 import typer
 import yaml
+from sklearn.metrics import roc_auc_score
 
+from nas_credit.arrays import FloatArray, LabelArray
 from nas_credit.config import ExperimentConfig, configure_torch, set_global_seed
 from nas_credit.errors import SearchError
 from nas_credit.evaluation.benchmark import Benchmark
+from nas_credit.evaluation.cross_validation import CrossValidatedEvaluator, FoldLibrary
+from nas_credit.evaluation.ensemble import (
+    EnsembleDefinition,
+    blend_predictions,
+    caruana_selection,
+)
 from nas_credit.evaluation.statistics import confidence_interval
 from nas_credit.experiment import prepare_data
 from nas_credit.models.spec import MLPSpec
@@ -22,7 +30,7 @@ from nas_credit.reference import naive_baseline, run_lightgbm_reference
 from nas_credit.search.autopytorch_search import AutoPyTorchRunner, best_member_spec
 from nas_credit.search.base import SearchResult
 from nas_credit.search.llm_search import LLMGuidedSearcher
-from nas_credit.search.optuna_search import OptunaSearcher
+from nas_credit.search.optuna_search import OptunaSearcher, select_top_specs
 from nas_credit.training.trainer import Trainer
 from nas_credit.visualization.plots import plot_learning_curves, plot_pareto
 
@@ -76,6 +84,74 @@ def run_optuna(config: str = CONFIG_OPTION) -> None:
     save_search_result(experiment_config.results_dir, searcher.name, result)
     result.best_spec.to_json(experiment_config.results_dir / "best_spec_optuna.json")
     typer.echo(f"Best val ROC-AUC: {result.best_val_score:.4f} ({result.n_trials} trials)")
+
+
+@app.command()
+def build_ensemble(
+    config: str = CONFIG_OPTION,
+    top_k: int = typer.Option(20, "--top-k", help="candidate pool from the Optuna history"),
+) -> None:
+    """Caruana ensemble selection over the top-k Optuna configs (brief item 5).
+
+    Re-evaluates each candidate under the shared CV protocol to obtain honest
+    out-of-fold predictions, selects a weighted ensemble maximising OOF ROC-AUC
+    and writes its definition for the final benchmark.
+    """
+    experiment_config = ExperimentConfig.from_yaml(config)
+    set_global_seed(experiment_config.seed)
+    configure_torch(experiment_config.training)
+    data = prepare_data(experiment_config)
+    history_path = experiment_config.results_dir / "search_optuna_tpe.json"
+    history = json.loads(history_path.read_text(encoding="utf-8"))["history"]
+    specs = select_top_specs(history, top_k)
+    if not specs:
+        raise SearchError(f"No completed trials in {history_path}; run the Optuna search first")
+
+    trainval_rows = np.concatenate([data.indices.train, data.indices.val])
+    library = FoldLibrary(
+        data.X_raw.iloc[trainval_rows],
+        data.y_raw.iloc[trainval_rows],
+        experiment_config.optuna.n_folds,
+        experiment_config.optuna.sampler_seed,
+        experiment_config.data.pay_as_categorical,
+    )
+    evaluator = CrossValidatedEvaluator(
+        library,
+        experiment_config.training.max_epochs,
+        experiment_config.training.patience,
+        experiment_config.training.device,
+    )
+    oof_predictions: dict[str, FloatArray] = {}
+    oof_labels: LabelArray | None = None
+    for spec in specs:
+        preds, labels = evaluator.oof_predictions(spec, experiment_config.seed)
+        oof_predictions[spec.name] = preds
+        if oof_labels is None:
+            oof_labels = labels
+        elif not np.array_equal(oof_labels, labels):
+            raise SearchError("Out-of-fold label orderings diverged across candidates")
+        logger.info("OOF computed for %s", spec.name)
+    if oof_labels is None:
+        raise SearchError("No out-of-fold predictions were produced")
+
+    weights = caruana_selection(oof_predictions, oof_labels)
+    members = tuple(spec for spec in specs if spec.name in weights)
+    member_weights = tuple(weights[spec.name] for spec in members)
+    blended = blend_predictions(
+        {spec.name: oof_predictions[spec.name] for spec in members},
+        {spec.name: weights[spec.name] for spec in members},
+    )
+    definition = EnsembleDefinition(
+        members=members,
+        weights=member_weights,
+        oof_roc_auc=float(roc_auc_score(oof_labels, blended)),
+        selection_rounds=len(members),
+    )
+    out_path = experiment_config.results_dir / "ensemble_members.json"
+    out_path.write_text(json.dumps(definition.to_dict(), indent=2), encoding="utf-8")
+    typer.echo(
+        f"Ensemble: {len(members)} members, OOF ROC-AUC {definition.oof_roc_auc:.4f} -> {out_path}"
+    )
 
 
 @app.command()
