@@ -90,3 +90,48 @@ Date format: YYYY-MM-DD.
   256, our preprocessing with embeddings) rather than Auto-PyTorch's internal one;
   (b) the shaped backbone's final activation-free linear layer maps to a plain ReLU
   layer because `LayerSpec` always applies an activation.
+
+## 2026-11-29 (v2) — Selection protocol: mean 5-fold CV ROC-AUC on train+val
+- **Decision**: the Optuna objective is the mean of a stratified 5-fold ROC-AUC on the
+  combined train+validation rows, with the fold models trained epoch-synchronously so
+  the mean CV score (and the pruner) is defined after every epoch.
+- **Alternatives**: keep the single 15% validation split (v1); nested CV (too expensive).
+- **Why**: v1 showed a large winner's-curse gap (val 0.792 -> test 0.776). A CV mean is a
+  less noisy, less overfit selection signal. Test stays untouched until the final benchmark.
+
+## 2026-11-29 (v2) — CASH-style conditional search space
+- **Decision**: add preprocessing {standard, quantile-normal}, numeric embeddings
+  {none, piecewise-linear, periodic} (Gorishniy 2022), block type {plain, residual}
+  (Gorishniy 2021), credit-domain engineered features, and label smoothing to the space.
+  Fold sets are pre-built per (preprocessing, domain-feature) variant (FoldLibrary); PLE
+  bin edges are fitted per fold (no leakage).
+- **Why**: brief item 2; turns preprocessing/architecture choices into first-class
+  CASH hyperparameters tied to the AutoML lectures.
+
+## 2026-11-29 (v2) — Search budget vs trial-count tension on CPU
+- **Decision**: 5-fold CV + HyperbandPruner retained; search epoch budget decoupled from
+  the benchmark (OptunaConfig.max_epochs=20, patience=4; benchmark still 60). Batch-size
+  floor raised to 256 (dropped 128). Internal timeout 9000 s (2.5 h); whichever of 200
+  trials / timeout comes first.
+- **Alternatives**: 3-fold CV (brief asked 5); fewer epochs still; parallel n_jobs (hurts
+  reproducibility via shared torch seed).
+- **Why**: the brief asks for >=200 trials AND 5-fold CV AND <=6 h/lab; on this 8-core
+  Intel CPU all three do not fit (unpruned early Hyperband trials at batch 128 ran 10+ min
+  each). The methodology (CV + multi-fidelity + rich space) is preserved; the achieved
+  trial count is capped by the 2.5 h budget and reported honestly.
+
+## 2026-11-29 (v2) — NSGA-II second objective = parameter count
+- **Decision**: the multi-objective study minimises log10(parameter count) alongside
+  maximising CV ROC-AUC; the production point is the most accurate Pareto member in the
+  below-median-size half.
+- **Alternatives**: minimise measured inference latency (noisy on a shared CPU, not
+  reproducible across runs).
+- **Why**: parameter count is a deterministic, reproducible size/latency proxy; the final
+  benchmark still reports measured test-time latency for the production point.
+
+## 2026-11-29 (v2) — Caruana ensemble on out-of-fold predictions
+- **Decision**: ensemble selection (with replacement, init with the 2 best singles) over
+  the top-k completed Optuna trials, using each candidate's out-of-fold predictions
+  (aligned by the shared fold assignment) as the selection signal.
+- **Why**: OOF predictions give an honest, leakage-free selection metric; the test split
+  is only touched when the final benchmark realises the weighted ensemble.
