@@ -55,14 +55,16 @@ def spec_from_params(params: dict[str, Any], number: int) -> MLPSpec:
     Returns:
         The architecture the trial evaluated.
     """
-    activation = Activation(params["activation"])
-    normalization = Normalization(params["normalization"])
     layers = tuple(
         LayerSpec(
             width=int(params[f"width_l{index}"]),
-            activation=activation,
+            activation=Activation(
+                params.get(f"activation_l{index}", params.get("activation", "relu"))
+            ),
             dropout=float(params[f"dropout_l{index}"]),
-            normalization=normalization,
+            normalization=Normalization(
+                params.get(f"normalization_l{index}", params.get("normalization", "none"))
+            ),
         )
         for index in range(int(params["n_layers"]))
     )
@@ -217,20 +219,27 @@ class OptunaSearcher(ArchitectureSearcher):
 
 
 def sample_spec(trial: optuna.trial.Trial) -> MLPSpec:
-    """Sample one architecture; per-layer params are conditional on depth.
+    """Sample one architecture as a tree-shaped, per-layer conditional space.
 
-    Shared by the TPE and NSGA-II studies so both explore the same CASH space.
+    This is an architecture space (lecture 5), not just training hyperparameters:
+    the depth is sampled first, then every hidden layer gets its OWN width,
+    activation, dropout and normalization (all conditional on the sampled depth).
+    Block type adds skip connections (residual) and numeric/categorical embeddings
+    extend the input representation. Shared by the TPE and NSGA-II studies.
     """
     n_layers = trial.suggest_int("n_layers", MIN_LAYERS, MAX_LAYERS)
     activation_choices = [choice.value for choice in Activation if choice is not Activation.TANH]
-    activation = Activation(trial.suggest_categorical("activation", activation_choices))
-    normalization = Normalization(
-        trial.suggest_categorical("normalization", [n.value for n in Normalization])
-    )
+    normalization_choices = [norm.value for norm in Normalization]
     layers = []
     for layer_index in range(n_layers):
         width = trial.suggest_int(f"width_l{layer_index}", MIN_WIDTH, MAX_WIDTH, log=True)
         dropout = trial.suggest_float(f"dropout_l{layer_index}", 0.0, MAX_DROPOUT)
+        activation = Activation(
+            trial.suggest_categorical(f"activation_l{layer_index}", activation_choices)
+        )
+        normalization = Normalization(
+            trial.suggest_categorical(f"normalization_l{layer_index}", normalization_choices)
+        )
         layers.append(
             LayerSpec(
                 width=width,
