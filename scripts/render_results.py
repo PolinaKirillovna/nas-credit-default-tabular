@@ -17,6 +17,14 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
 METHOD_LABELS = {
     "optuna_tpe": ("Optuna TPE (NAS)", "Optuna TPE (поиск архитектуры)"),
+    "nsga_production": (
+        "NSGA-II production point (NAS)",
+        "NSGA-II, производственная точка (поиск)",
+    ),
+    "optuna_ensemble": (
+        "Caruana ensemble of Optuna configs (NAS)",
+        "Ансамбль Каруаны из конфигураций Optuna (поиск)",
+    ),
     "llm_guided": ("LLM-designed MLP", "Архитектура, предложенная LLM"),
     "autopytorch": ("Auto-PyTorch (Docker, ensemble)", "Auto-PyTorch (Docker, ансамбль)"),
     "autopytorch_best": (
@@ -26,6 +34,14 @@ METHOD_LABELS = {
     "lightgbm_reference": (
         "LightGBM reference (defaults)",
         "LightGBM (эталон, параметры по умолчанию)",
+    ),
+    "lightgbm_tuned": (
+        "LightGBM tuned (Optuna, same CV) — reference",
+        "LightGBM с настройкой (Optuna, тот же CV) — эталон",
+    ),
+    "flaml_ceiling": (
+        "FLAML AutoML ceiling — reference",
+        "FLAML (AutoML-потолок) — эталон",
     ),
     "naive_prior": ("Naive prior baseline", "Наивный базовый уровень (априорная вероятность)"),
 }
@@ -60,13 +76,17 @@ def load_rows() -> list[dict[str, str]]:
 
         auc_mean, auc_ci = confidence_interval(frame["test_roc_auc"])
         pr_mean, pr_ci = confidence_interval(frame["test_pr_auc"])
+        # Item 7: ensemble parameter count (mean, min-max) instead of "ensemble";
+        # refit time as the train column, search time reported separately below.
+        ensemble_params = [int(record["ensemble"]["total_parameters"]) for record in results]
+        params_mean = int(sum(ensemble_params) / len(ensemble_params))
         rows.append(
             {
                 "method": "autopytorch",
                 "roc_auc": fmt_ci(auc_mean, auc_ci),
                 "pr_auc": fmt_ci(pr_mean, pr_ci),
-                "params": "ensemble",
-                "train_s": f"{frame['search_seconds'].mean():.0f} (search)",
+                "params": f"{params_mean:,} ({min(ensemble_params):,}–{max(ensemble_params):,})",
+                "train_s": f"{frame['refit_seconds'].mean():.0f} (refit)",
                 "infer_ms": f"{frame['inference_ms_per_1k'].median():.1f}",
             }
         )
@@ -130,6 +150,21 @@ def main() -> None:
                 "Инференс, мс/1k",
             ],
         )
+    )
+    print("\n" + autopytorch_timing_note())
+
+
+def autopytorch_timing_note() -> str:
+    """One-line note on Auto-PyTorch search time, kept separate from refit (item 7)."""
+    autopytorch_path = RESULTS_DIR / "autopytorch_results.json"
+    if not autopytorch_path.exists():
+        return ""
+    with autopytorch_path.open(encoding="utf-8") as handle:
+        results = json.load(handle)
+    search_mean = sum(record["search_seconds"] for record in results) / len(results)
+    return (
+        f"Auto-PyTorch: search {search_mean:.0f} s/seed (v2 budget; the Train column is the "
+        "separately-timed ensemble refit). v1 budget was 900 s/seed — both are reported in REPORT."
     )
 
 
