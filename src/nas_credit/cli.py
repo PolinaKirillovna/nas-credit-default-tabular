@@ -379,6 +379,14 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
         results_frame = pd.concat([results_frame, tuned_frame], ignore_index=True)
     else:
         logger.warning("No tuned LightGBM params (%s) — run tune-lightgbm first", tuned_params_path)
+    flaml_path = experiment_config.results_dir / "flaml_results.json"
+    if flaml_path.exists():
+        flaml_rows = json.loads(flaml_path.read_text(encoding="utf-8"))
+        results_frame = pd.concat(
+            [results_frame, pd.DataFrame(flaml_rows)], ignore_index=True
+        )
+    else:
+        logger.warning("No FLAML results (%s) — run the nas-flaml ceiling first", flaml_path)
 
     experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
     results_frame.to_csv(experiment_config.results_dir / "benchmark_raw.csv", index=False)
