@@ -3,10 +3,15 @@
 [![CI](https://github.com/PolinaKirillovna/nas-credit-default-tabular/actions/workflows/ci.yml/badge.svg)](https://github.com/PolinaKirillovna/nas-credit-default-tabular/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Searching for the best tabular MLP to rank credit-card clients by default risk
-(OpenML 42477, 30,000 clients), three ways: **Optuna TPE**, **Auto-PyTorch** (in
-Docker) and an **LLM feedback loop** — benchmarked against a LightGBM reference and a
-naive baseline on a never-touched test split.
+Neural architecture search for ranking credit-card clients by default risk
+(OpenML 42477, 30,000 clients). The search is run several ways and benchmarked on a
+never-touched test split: **Optuna TPE** over a tree-shaped CASH architecture space with
+a **5-fold cross-validation objective** and **Hyperband** multi-fidelity; an **NSGA-II**
+accuracy-vs-size study (Pareto front + a production point); a **Caruana ensemble** of the
+top configs; a **free-form LLM loop** (the model writes its own standalone PyTorch — any
+architecture family, not our space) with a CASH-constrained LLM loop kept as a comparison;
+**Auto-PyTorch** (dedicated NAS library, in Docker); and reference rows (tuned LightGBM,
+FLAML AutoML ceiling, default LightGBM, naive prior). Reports carry a v1→v2 table.
 
 Подробный отчёт на русском: [docs/REPORT_RU.md](docs/REPORT_RU.md)
 
@@ -24,17 +29,31 @@ Test split (4,500 clients, never seen during any search), mean ± 95% t-interval
 
 | Method | Test ROC-AUC (±95% CI) | PR-AUC (±95% CI) | Params | Train s | Inference ms/1k |
 |---|---|---|---|---|---|
-| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.2 | 5.0 |
-| Optuna TPE (NAS) | 0.7758 ± 0.0026 | 0.5505 ± 0.0041 | 5,186 | 30.7 | 1.0 |
-| LLM-designed MLP | 0.7681 ± 0.0030 | 0.5476 ± 0.0044 | 27,593 | 21.0 | 1.8 |
-| Auto-PyTorch best pipeline (retrained) | 0.7655 ± 0.0045 | 0.5421 ± 0.0075 | 206,345 | 17.5 | 3.9 |
-| Auto-PyTorch (Docker, ensemble) | 0.7645 ± 0.0134 | 0.5475 ± 0.0077 | ensemble | 907 (search) | 6024.7 |
+| LightGBM tuned (Optuna, same CV) — reference | 0.7844 ± 0.0012 | 0.5634 ± 0.0019 | 11,067 | 2.3 | 45.7 |
+| FLAML AutoML ceiling — reference | 0.7830 ± 0.0060 | 0.5566 ± 0.0114 | — | 305.7 | 82.5 |
+| NSGA-II production point (NAS) | 0.7820 ± 0.0012 | 0.5536 ± 0.0036 | 6,297 | 25.0 | 1.6 |
+| Caruana ensemble of Optuna configs (NAS) | 0.7811 ± 0.0006 | 0.5534 ± 0.0006 | 101,901 | 101.3 | 7.6 |
+| Optuna TPE (NAS) | 0.7809 ± 0.0015 | 0.5514 ± 0.0035 | 9,169 | 14.7 | 1.0 |
+| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.5 | 6.8 |
+| LLM free-form (own PyTorch; best: hybrid) | 0.7745 ± 0.0025 | 0.5462 ± 0.0097 | 26,991 | 111.1 | 50.4 |
+| Auto-PyTorch (Docker, ensemble) | 0.7709 ± 0.0181 | 0.5469 ± 0.0044 | 733,426 (193k–1.54M) | 85 (refit) | 6238.5 |
+| LLM (CASH-constrained MLP) — comparison | 0.7692 ± 0.0021 | 0.5479 ± 0.0048 | 27,593 | 16.8 | 1.5 |
+| Auto-PyTorch best pipeline (retrained) | 0.7645 ± 0.0037 | 0.5416 ± 0.0077 | 206,345 | 12.9 | 3.3 |
 | Naive prior baseline | 0.5000 | 0.2211 | 0 | 0.0 | ~0 |
 
-LightGBM's intervals are zero because without bagging it is deterministic across
-seeds. The searched MLPs land in the published 0.77–0.79 range for this dataset;
-the Optuna MLP is statistically indistinguishable from the LightGBM reference on
-PR-AUC and ~0.003 behind on ROC-AUC while scoring 4.6× faster.
+**What the test split decides (honest reading).** On this dataset the **tuned LightGBM
+reference is best (0.7844)**; the searched neural methods do not beat a well-tuned GBM.
+Among the NAS methods the **NSGA-II production point leads (0.7820)** and is also the
+smallest and fastest (6,297 params, 1.6 ms/1k) — multi-objective search found a compact
+net that edges the plain Optuna TPE winner (0.7809). The Caruana ensemble's
+cross-validation advantage (OOF 0.7888) **did not carry over to test** (0.7811 ≈ the
+single Optuna net) while costing ~10× the parameters. The **free-form LLM** (which wrote
+its own PyTorch — five architecture families, best a tokenizer+attention+mixer hybrid)
+reached 0.7745: strong on validation (0.7852) but it drops on test because it was picked
+on a single validation split rather than cross-validation. The **CASH-constrained LLM**
+(restricted to our search space) is weakest of the LLM runs (0.7692), consistent with the
+course feedback that constraining the LLM hurts. Auto-PyTorch remains the slowest at
+inference by ~1000× and is not competitive at this CPU budget. v1→v2 details in `REPORT.md`.
 
 ![Learning curves](reports/figures/learning_curves.png)
 ![Pareto](reports/figures/pareto_auc_vs_latency.png)
@@ -45,27 +64,40 @@ PR-AUC and ~0.003 behind on ROC-AUC while scoring 4.6× faster.
 conda env create -f environment.yml && conda activate nas-lab
 make setup        # editable install + pre-commit hooks
 make data         # download OpenML 42477, create persisted split
-make run-all      # Optuna search → LLM replay → final benchmark (CPU, ~1.5 h)
-make smoke        # same pipeline, minutes-scale budget
+make smoke        # whole pipeline at a minutes-scale budget (CI / fresh-clone check)
+
+# v2 pipeline (CPU; the Optuna search is the long pole, ~2.5 h):
+python -m nas_credit.cli run-optuna            # CV + Hyperband CASH search
+python -m nas_credit.cli run-multiobjective    # NSGA-II accuracy/size + production point
+python -m nas_credit.cli build-ensemble --top-k 20          # Caruana ensemble
+python -m nas_credit.cli run-freeform --budget-s 300        # free-form LLM (own PyTorch)
+python -m nas_credit.cli run-llm               # CASH-constrained LLM (comparison row)
+python -m nas_credit.cli tune-lightgbm --n-trials 100       # tuned LightGBM reference
+python -m nas_credit.cli benchmark             # 5-seed test benchmark + figures
+python scripts/render_results.py               # regenerate the report tables
 ```
 
-Auto-PyTorch step (requires Docker):
+Auto-PyTorch step (requires Docker) and the FLAML ceiling (isolated env):
 
 ```bash
 docker build --platform=linux/amd64 -t autopytorch-nas docker/autopytorch
-python -m nas_credit.cli run-autopytorch --budget-s 900 --seeds 0,1,2,3,4
+python -m nas_credit.cli run-autopytorch --budget-s 1800 --seeds 0,1,2
+conda create -n nas-flaml python=3.11 -y && /opt/anaconda3/envs/nas-flaml/bin/pip install 'flaml[automl]' pyarrow
+PYTHONPATH=src /opt/anaconda3/envs/nas-flaml/bin/python -m nas_credit.flaml_ceiling --budget-s 300 --seeds 0,1,2
 ```
 
 ## Business takeaway
 
-For a credit scoring API the decisive trade-off is ranking quality vs latency and
-operability. The Optuna-found MLP (5,186 parameters) delivers reference-level ranking
-(ROC-AUC 0.776 vs 0.779) at ~1 ms per 1,000 clients — comfortably inside any batch or
-online SLA — while the Auto-PyTorch ensemble pays ~3 orders of magnitude more latency
-(6.0 s per 1,000) for *worse* and less stable quality (±0.013 across seeds) at this CPU
-budget; even its best single pipeline, retrained under our protocol, needs 40× the
-parameters for −0.010 ROC-AUC. Conclusion for the lender: tune a compact model with a
-cheap search (TPE) and keep LightGBM as the operational default; reserve AutoML
+For a credit-scoring API the decisive trade-off is ranking quality vs latency and
+operability. Two models sit on the right side of it: a **tuned LightGBM** (best ranking,
+0.7844, ~46 ms/1k) and, if a neural net is wanted, the **NSGA-II production point** — a
+6,297-parameter MLP that ranks at 0.7820 (within noise of the best searched nets) at
+**1.6 ms per 1,000 clients**, comfortably inside any batch or online SLA. The expensive
+options earn their cost nowhere: the Auto-PyTorch ensemble pays ~3 orders of magnitude
+more inference latency (6.2 s per 1,000) for *worse* quality, and the Caruana ensemble
+buys no test-set gain over a single net for 10× the parameters. Conclusion for the
+lender: keep a tuned GBM as the operational default; if a compact neural scorer is
+required, take the multi-objective (accuracy-vs-size) search winner and reserve AutoML
 ensembles for offline analyses where latency is irrelevant.
 
 ## Repository map
