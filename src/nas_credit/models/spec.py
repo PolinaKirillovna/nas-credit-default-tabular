@@ -13,6 +13,21 @@ from pathlib import Path
 from typing import Any
 
 from nas_credit.errors import SpecValidationError
+from nas_credit.models.numeric_embeddings import NumericEmbedding
+
+
+class Preprocessing(StrEnum):
+    """Numeric preprocessing choice (CASH dimension, brief item 2)."""
+
+    STANDARD = "standard"
+    QUANTILE_NORMAL = "quantile_normal"
+
+
+class BlockType(StrEnum):
+    """Hidden-block topology (plain feed-forward vs residual, brief item 2)."""
+
+    PLAIN = "plain"
+    RESIDUAL = "residual"
 
 
 class Activation(StrEnum):
@@ -82,6 +97,11 @@ class MLPSpec:
     embedding_dim: int = 8
     use_embeddings: bool = True
     label_smoothing: float = 0.0
+    preprocessing: Preprocessing = Preprocessing.STANDARD
+    numeric_embedding: NumericEmbedding = NumericEmbedding.NONE
+    numeric_embedding_dim: int = 4
+    block_type: BlockType = BlockType.PLAIN
+    domain_features: bool = False
 
     def __post_init__(self) -> None:
         """Validate the architecture as a whole."""
@@ -120,6 +140,13 @@ class MLPSpec:
             embedding_dim=int(raw.get("embedding_dim", 8)),
             use_embeddings=bool(raw.get("use_embeddings", True)),
             label_smoothing=float(raw.get("label_smoothing", 0.0)),
+            preprocessing=Preprocessing(raw.get("preprocessing", Preprocessing.STANDARD)),
+            numeric_embedding=NumericEmbedding(
+                raw.get("numeric_embedding", NumericEmbedding.NONE)
+            ),
+            numeric_embedding_dim=int(raw.get("numeric_embedding_dim", 4)),
+            block_type=BlockType(raw.get("block_type", BlockType.PLAIN)),
+            domain_features=bool(raw.get("domain_features", False)),
         )
 
     @staticmethod

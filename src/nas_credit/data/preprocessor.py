@@ -14,17 +14,55 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import QuantileTransformer, StandardScaler
 
 from nas_credit.arrays import FloatArray, IntArray
 from nas_credit.errors import NotFittedError
+from nas_credit.models.spec import Preprocessing
 
 logger = logging.getLogger(__name__)
 
 # OpenML 42477 ships anonymised column names x1..x23 in the original paper order.
 NOMINAL_COLUMNS = ("x2", "x3", "x4")  # SEX, EDUCATION, MARRIAGE
 PAY_STATUS_COLUMNS = ("x6", "x7", "x8", "x9", "x10", "x11")  # PAY_0..PAY_6
+LIMIT_COLUMN = "x1"  # LIMIT_BAL
+BILL_COLUMNS = ("x12", "x13", "x14", "x15", "x16", "x17")  # BILL_AMT1..6
+PAY_AMOUNT_COLUMNS = ("x18", "x19", "x20", "x21", "x22", "x23")  # PAY_AMT1..6
 UNSEEN_CATEGORY_INDEX = 0
+RATIO_EPS = 1.0
+QUANTILE_MAX_SUBSAMPLE = 100_000
+
+
+def add_domain_features(features: pd.DataFrame) -> pd.DataFrame:
+    """Append credit-domain numeric features when their sources are present.
+
+    Adds credit utilisation (BILL_AMT/LIMIT_BAL), payment ratios
+    (PAY_AMT/BILL_AMT) and repayment-delay counts (brief item 2). Each feature
+    is only added when the raw columns it needs exist, so the function is safe
+    on reduced frames (e.g. the synthetic test fixture).
+
+    Args:
+        features: Raw feature frame.
+
+    Returns:
+        A copy of ``features`` with the engineered columns appended.
+    """
+    enriched = features.copy()
+    bills = [c for c in BILL_COLUMNS if c in features.columns]
+    amounts = [c for c in PAY_AMOUNT_COLUMNS if c in features.columns]
+    statuses = [c for c in PAY_STATUS_COLUMNS if c in features.columns]
+    if LIMIT_COLUMN in features.columns and bills:
+        limit = features[LIMIT_COLUMN].abs() + RATIO_EPS
+        enriched["util_mean"] = features[bills].mean(axis=1) / limit
+        enriched["util_max"] = features[bills].max(axis=1) / limit
+    if bills and amounts:
+        bill_sum = features[bills].sum(axis=1).abs() + RATIO_EPS
+        enriched["pay_ratio_mean"] = features[amounts].sum(axis=1) / bill_sum
+    if statuses:
+        status = features[statuses]
+        enriched["delayed_count"] = (status > 0).sum(axis=1).astype(float)
+        enriched["max_delay"] = status.max(axis=1).astype(float)
+    return enriched
 READABLE_NAMES = {
     "x1": "LIMIT_BAL",
     "x2": "SEX",
@@ -68,14 +106,40 @@ class TabularPreprocessor:
     Unseen categorical levels at transform time map to a reserved index 0.
     """
 
-    def __init__(self, pay_as_categorical: bool = True) -> None:
-        """Choose whether PAY_* status codes are embedded or kept numeric."""
+    def __init__(
+        self,
+        pay_as_categorical: bool = True,
+        scaler_kind: Preprocessing = Preprocessing.STANDARD,
+        domain_features: bool = False,
+    ) -> None:
+        """Choose PAY_* encoding, numeric scaler and domain-feature expansion.
+
+        Args:
+            pay_as_categorical: Embed PAY_* status codes instead of scaling them.
+            scaler_kind: Standard scaling or rank-based quantile-normal scaling.
+            domain_features: Append the credit-domain engineered features.
+        """
         self.pay_as_categorical = pay_as_categorical
-        self.scaler = StandardScaler()
+        self.scaler_kind = scaler_kind
+        self.domain_features = domain_features
+        self.scaler = self.make_scaler(scaler_kind)
         self.cat_cols: list[str] = []
         self.num_cols: list[str] = []
         self.cat_maps: dict[str, dict[float, int]] = {}
         self.fitted = False
+
+    @staticmethod
+    def make_scaler(scaler_kind: Preprocessing) -> StandardScaler | QuantileTransformer:
+        """Instantiate the numeric scaler for the chosen preprocessing."""
+        if scaler_kind is Preprocessing.QUANTILE_NORMAL:
+            return QuantileTransformer(
+                output_distribution="normal", subsample=QUANTILE_MAX_SUBSAMPLE, random_state=0
+            )
+        return StandardScaler()
+
+    def engineer(self, features: pd.DataFrame) -> pd.DataFrame:
+        """Apply the optional domain-feature expansion."""
+        return add_domain_features(features) if self.domain_features else features
 
     @property
     def cat_cardinalities(self) -> tuple[int, ...]:
@@ -91,6 +155,7 @@ class TabularPreprocessor:
 
     def fit(self, X: pd.DataFrame) -> TabularPreprocessor:
         """Learn column roles, category maps and scaling from training rows."""
+        X = self.engineer(X)
         self.cat_cols = list(NOMINAL_COLUMNS)
         if self.pay_as_categorical:
             self.cat_cols += [c for c in PAY_STATUS_COLUMNS if c in X.columns]
@@ -111,6 +176,7 @@ class TabularPreprocessor:
     def transform(self, X: pd.DataFrame) -> EncodedData:
         """Encode a frame with the parameters learned in :meth:`fit`."""
         self.ensure_fitted()
+        X = self.engineer(X)
         X_num = self.scaler.transform(X[self.num_cols].astype(np.float64)).astype(np.float32)
         cat_arrays = []
         for column in self.cat_cols:

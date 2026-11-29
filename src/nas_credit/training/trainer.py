@@ -133,11 +133,15 @@ class Trainer:
     ) -> float:
         """Run one training epoch; returns the mean batch loss."""
         model.train()
+        smoothing = model.spec.label_smoothing
         epoch_loss, n_batches = 0.0, 0
         for x_num, x_cat, y_batch in loader:
             optimizer.zero_grad()
             logits = model(x_num.to(self.device), x_cat.to(self.device))
-            loss = criterion(logits, y_batch.to(self.device))
+            targets = y_batch.to(self.device)
+            if smoothing > 0:
+                targets = targets * (1.0 - smoothing) + 0.5 * smoothing
+            loss = criterion(logits, targets)
             loss.backward()
             optimizer.step()
             epoch_loss += float(loss.item())

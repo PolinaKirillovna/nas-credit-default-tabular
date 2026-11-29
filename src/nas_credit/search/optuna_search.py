@@ -15,8 +15,17 @@ import optuna
 import pandas as pd
 
 from nas_credit.config import OptunaConfig, TrainingConfig
-from nas_credit.evaluation.cross_validation import CrossValidatedEvaluator, build_folds
-from nas_credit.models.spec import Activation, LayerSpec, MLPSpec, Normalization, OptimizerType
+from nas_credit.evaluation.cross_validation import CrossValidatedEvaluator, FoldLibrary
+from nas_credit.models.numeric_embeddings import NumericEmbedding
+from nas_credit.models.spec import (
+    Activation,
+    BlockType,
+    LayerSpec,
+    MLPSpec,
+    Normalization,
+    OptimizerType,
+    Preprocessing,
+)
 from nas_credit.search.base import ArchitectureSearcher, SearchResult
 from nas_credit.training.callbacks import OptunaPruningCallback
 
@@ -29,6 +38,8 @@ LEARNING_RATE_RANGE = (1e-4, 1e-1)
 WEIGHT_DECAY_RANGE = (1e-7, 1e-2)
 BATCH_SIZE_CHOICES = (128, 256, 512, 1024)
 EMBEDDING_DIM_RANGE = (4, 16)
+NUMERIC_EMBEDDING_DIM_RANGE = (2, 8)
+MAX_LABEL_SMOOTHING = 0.2
 
 
 class OptunaSearcher(ArchitectureSearcher):
@@ -60,11 +71,11 @@ class OptunaSearcher(ArchitectureSearcher):
         self.config = config
         self.training = training
         self.seed = seed
-        folds = build_folds(
+        library = FoldLibrary(
             features, labels, config.n_folds, config.sampler_seed, pay_as_categorical
         )
         self.evaluator = CrossValidatedEvaluator(
-            folds, training.max_epochs, training.patience, training.device
+            library, training.max_epochs, training.patience, training.device
         )
 
     @property
@@ -100,6 +111,9 @@ class OptunaSearcher(ArchitectureSearcher):
             OptimizerType.SGD.value,
         ]
         optimizer = OptimizerType(trial.suggest_categorical("optimizer", optimizer_choices))
+        numeric_embedding = NumericEmbedding(
+            trial.suggest_categorical("numeric_embedding", [n.value for n in NumericEmbedding])
+        )
         return MLPSpec(
             name=f"optuna_trial{trial.number}",
             layers=tuple(layers),
@@ -108,6 +122,18 @@ class OptunaSearcher(ArchitectureSearcher):
             weight_decay=trial.suggest_float("weight_decay", *WEIGHT_DECAY_RANGE, log=True),
             batch_size=trial.suggest_categorical("batch_size", list(BATCH_SIZE_CHOICES)),
             embedding_dim=trial.suggest_int("embedding_dim", *EMBEDDING_DIM_RANGE),
+            label_smoothing=trial.suggest_float("label_smoothing", 0.0, MAX_LABEL_SMOOTHING),
+            preprocessing=Preprocessing(
+                trial.suggest_categorical("preprocessing", [p.value for p in Preprocessing])
+            ),
+            numeric_embedding=numeric_embedding,
+            numeric_embedding_dim=trial.suggest_int(
+                "numeric_embedding_dim", *NUMERIC_EMBEDDING_DIM_RANGE
+            ),
+            block_type=BlockType(
+                trial.suggest_categorical("block_type", [b.value for b in BlockType])
+            ),
+            domain_features=trial.suggest_categorical("domain_features", [False, True]),
         )
 
     def objective(self, trial: optuna.trial.Trial) -> float:

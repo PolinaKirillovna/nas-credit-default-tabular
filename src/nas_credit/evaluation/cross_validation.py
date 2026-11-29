@@ -29,13 +29,20 @@ from torch.utils.data import DataLoader, TensorDataset
 from nas_credit.arrays import LabelArray
 from nas_credit.data.preprocessor import EncodedData, TabularPreprocessor
 from nas_credit.models.builder import MLPBuilder, TabularMLP
-from nas_credit.models.spec import MLPSpec
+from nas_credit.models.numeric_embeddings import quantile_bin_edges
+from nas_credit.models.spec import MLPSpec, Preprocessing
 from nas_credit.training.callbacks import Callback
 from nas_credit.training.trainer import Trainer
 
 logger = logging.getLogger(__name__)
 
 MIN_POSITIVES = 1
+# The CASH variants over which fold sets are pre-built (preprocessing x domain features).
+PREPROCESSING_VARIANTS: tuple[Preprocessing, ...] = (
+    Preprocessing.STANDARD,
+    Preprocessing.QUANTILE_NORMAL,
+)
+DOMAIN_FEATURE_VARIANTS: tuple[bool, ...] = (False, True)
 
 
 @dataclass(frozen=True)
@@ -72,8 +79,14 @@ def build_folds(
     n_folds: int,
     seed: int,
     pay_as_categorical: bool,
+    scaler_kind: Preprocessing = Preprocessing.STANDARD,
+    domain_features: bool = False,
 ) -> list[FoldData]:
     """Build ``n_folds`` stratified folds, each independently preprocessed.
+
+    Each fold fits its own preprocessor and piecewise-linear bin edges on its
+    own training rows, so neither scaling statistics nor bin boundaries leak
+    across folds.
 
     Args:
         features: Raw feature frame for the combined train+validation rows.
@@ -81,6 +94,8 @@ def build_folds(
         n_folds: Number of stratified folds.
         seed: Seed for the fold assignment.
         pay_as_categorical: Whether PAY_* columns are embedded (preprocessor flag).
+        scaler_kind: Numeric scaler (standard or quantile-normal).
+        domain_features: Whether to append the credit-domain engineered features.
 
     Returns:
         One :class:`FoldData` per fold, in fold order.
@@ -88,23 +103,61 @@ def build_folds(
     splitter = StratifiedKFold(n_splits=n_folds, shuffle=True, random_state=seed)
     folds: list[FoldData] = []
     for train_rows, holdout_rows in splitter.split(features, labels):
-        preprocessor = TabularPreprocessor(pay_as_categorical=pay_as_categorical)
+        preprocessor = TabularPreprocessor(
+            pay_as_categorical=pay_as_categorical,
+            scaler_kind=scaler_kind,
+            domain_features=domain_features,
+        )
         preprocessor.fit(features.iloc[train_rows])
+        train = preprocessor.transform(features.iloc[train_rows])
         builder = MLPBuilder(
             n_numeric=preprocessor.n_numeric,
             cat_cardinalities=preprocessor.cat_cardinalities,
+            num_bin_edges=quantile_bin_edges(train.X_num) if preprocessor.n_numeric else None,
         )
         folds.append(
             FoldData(
-                train=preprocessor.transform(features.iloc[train_rows]),
+                train=train,
                 y_train=labels.iloc[train_rows].to_numpy(),
                 holdout=preprocessor.transform(features.iloc[holdout_rows]),
                 y_holdout=labels.iloc[holdout_rows].to_numpy(),
                 builder=builder,
             )
         )
-    logger.info("Built %d CV folds (pay_as_categorical=%s)", n_folds, pay_as_categorical)
+    logger.info(
+        "Built %d CV folds (scaler=%s, domain_features=%s)", n_folds, scaler_kind, domain_features
+    )
     return folds
+
+
+class FoldLibrary:
+    """Pre-built fold sets for every preprocessing x domain-feature variant.
+
+    The search picks a preprocessing and a domain-feature switch per trial
+    (CASH, brief item 2). Building each variant's folds once and indexing them
+    by spec keeps per-trial cost to model construction only.
+    """
+
+    def __init__(
+        self,
+        features: pd.DataFrame,
+        labels: pd.Series,
+        n_folds: int,
+        seed: int,
+        pay_as_categorical: bool,
+    ) -> None:
+        """Pre-build fold sets for the Cartesian product of CASH variants."""
+        self.sets: dict[tuple[Preprocessing, bool], list[FoldData]] = {
+            (scaler_kind, domain): build_folds(
+                features, labels, n_folds, seed, pay_as_categorical, scaler_kind, domain
+            )
+            for scaler_kind in PREPROCESSING_VARIANTS
+            for domain in DOMAIN_FEATURE_VARIANTS
+        }
+
+    def for_spec(self, spec: MLPSpec) -> list[FoldData]:
+        """Return the fold set matching the spec's CASH preprocessing choice."""
+        return self.sets[(spec.preprocessing, spec.domain_features)]
 
 
 class FoldRunner:
@@ -145,9 +198,11 @@ class CrossValidatedEvaluator:
     so a trial lives or dies on its partial mean-CV curve.
     """
 
-    def __init__(self, folds: list[FoldData], max_epochs: int, patience: int, device: str) -> None:
-        """Store the folds and the shared epoch loop settings."""
-        self.folds = folds
+    def __init__(
+        self, library: FoldLibrary, max_epochs: int, patience: int, device: str
+    ) -> None:
+        """Store the fold library and the shared epoch loop settings."""
+        self.library = library
         self.max_epochs = max_epochs
         self.patience = patience
         self.trainer = Trainer(max_epochs=max_epochs, patience=patience, device=device)
@@ -156,7 +211,7 @@ class CrossValidatedEvaluator:
         self, spec: MLPSpec, seed: int, callback: Callback | None = None
     ) -> CVResult:
         """Train all folds epoch-synchronously; return the best mean-CV score."""
-        runners = [FoldRunner(spec, fold, seed) for fold in self.folds]
+        runners = [FoldRunner(spec, fold, seed) for fold in self.library.for_spec(spec)]
         mean_curve: list[float] = []
         best_mean, best_epoch = -float(np.inf), -1
         best_fold_scores: tuple[float, ...] = ()
