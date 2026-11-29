@@ -145,3 +145,16 @@ Date format: YYYY-MM-DD.
 - **Why**: torch and lightgbm ship separate libomp copies; exercising both thread pools in
   one process crashes. Pinning only LightGBM to a single thread removes the collision with
   negligible cost (LightGBM is already fast); torch keeps its threads.
+
+## 2026-11-29 (v2) — SplitEncodings fix does NOT affect any v1 number
+- **Question**: the benchmark's old single-encoding path was wrong for specs with
+  non-default preprocessing / domain features / PLE embeddings. Did it corrupt v1 results?
+- **Finding**: No. Every v1 architecture (optuna_best, llm_iteration_*, autopytorch_best)
+  is a plain MLP with the v1 defaults — standard scaling, no domain features,
+  numeric_embedding=none — because the CASH fields did not exist in v1. For that
+  (STANDARD, domain=False) variant the fixed `SplitEncodings` produces byte-identical
+  encodings to the old `data.builder` path (verified: train/test X_num, X_cat, cardinalities
+  and n_numeric all equal); the new PLE bin edges are computed but never used when
+  numeric_embedding=none. So the v1 test numbers stand unchanged and need no recompute.
+- **Consequence**: the v1→v2 table keeps the published v1 rows as-is. The fix is strictly
+  forward-looking — it only changes how v2 CASH specs (quantile/domain/PLE) are retrained.
