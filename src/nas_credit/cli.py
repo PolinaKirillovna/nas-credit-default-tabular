@@ -15,6 +15,7 @@ from sklearn.metrics import roc_auc_score
 
 from nas_credit.arrays import FloatArray, LabelArray
 from nas_credit.config import ExperimentConfig, configure_torch, set_global_seed
+from nas_credit.data.splitter import SplitIndices
 from nas_credit.errors import SearchError
 from nas_credit.evaluation.benchmark import Benchmark
 from nas_credit.evaluation.cross_validation import CrossValidatedEvaluator, FoldLibrary
@@ -274,6 +275,15 @@ def train_spec(
     )
 
 
+def local_trainval_indices(n_train: int, n_val: int) -> SplitIndices:
+    """Build positional train/val indices over a concatenated train+val frame."""
+    return SplitIndices(
+        train=np.arange(n_train),
+        val=np.arange(n_train, n_train + n_val),
+        test=np.arange(0),
+    )
+
+
 @app.command()
 def run_llm(config: str = CONFIG_OPTION) -> None:
     """Replay all LLM-proposed architectures and record the search history."""
@@ -281,14 +291,14 @@ def run_llm(config: str = CONFIG_OPTION) -> None:
     set_global_seed(experiment_config.seed)
     configure_torch(experiment_config.training)
     data = prepare_data(experiment_config)
+    trainval_rows = np.concatenate([data.indices.train, data.indices.val])
     searcher = LLMGuidedSearcher(
         LLM_ITERATIONS_DIR,
         experiment_config.training,
-        data.builder,
-        data.train,
-        data.y_train,
-        data.val,
-        data.y_val,
+        data.X_raw.iloc[trainval_rows].reset_index(drop=True),
+        data.y_raw.iloc[trainval_rows].reset_index(drop=True),
+        local_trainval_indices(len(data.indices.train), len(data.indices.val)),
+        pay_as_categorical=experiment_config.data.pay_as_categorical,
         seed=experiment_config.seed,
     )
     result = searcher.search()

@@ -8,7 +8,7 @@ import pandas as pd
 from nas_credit.config import BenchmarkConfig, TrainingConfig
 from nas_credit.data.splitter import SplitIndices
 from nas_credit.evaluation.benchmark import Benchmark
-from nas_credit.evaluation.split_encoding import SplitEncodings
+from nas_credit.evaluation.split_encoding import SplitEncodings, TrainValEncodings
 from nas_credit.models.numeric_embeddings import NumericEmbedding
 from nas_credit.models.spec import BlockType, LayerSpec, MLPSpec, Preprocessing
 
@@ -51,6 +51,32 @@ def test_benchmark_runs_quantile_ple_domain_spec(
     assert 0.0 <= row.test_roc_auc <= 1.0
     assert row.n_parameters > 0
     assert "val_auc_curve" in curves
+
+
+def test_trainval_encodings_support_full_cash_spec(
+    tiny_frame: tuple[pd.DataFrame, pd.Series],
+) -> None:
+    # The free-form LLM loop must be able to encode any CASH spec (quantile + PLE +
+    # domain) on train/val only, with PLE bin edges, and never touch a test split.
+    features, labels = tiny_frame
+    indices = make_indices(len(labels))
+    encodings = TrainValEncodings(features, labels, indices, pay_as_categorical=True)
+    spec = MLPSpec(
+        name="cash",
+        layers=(LayerSpec(width=12),),
+        preprocessing=Preprocessing.QUANTILE_NORMAL,
+        numeric_embedding=NumericEmbedding.PIECEWISE_LINEAR,
+        numeric_embedding_dim=4,
+        domain_features=True,
+    )
+
+    encoding = encodings.for_spec(spec)
+    model = encoding.builder.build(spec)
+
+    assert encoding.builder.num_bin_edges is not None  # PLE needs fitted edges
+    assert model.n_parameters > 0
+    assert len(encoding.y_train) == len(indices.train)
+    assert len(encoding.y_val) == len(indices.val)
 
 
 def test_encoding_variant_selection_matches_spec(

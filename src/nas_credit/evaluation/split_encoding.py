@@ -77,6 +77,77 @@ def encode_variant(
     )
 
 
+@dataclass(frozen=True)
+class TrainValEncoding:
+    """One preprocessing variant encoded on train+validation only (no test)."""
+
+    train: EncodedData
+    y_train: LabelArray
+    val: EncodedData
+    y_val: LabelArray
+    builder: MLPBuilder
+
+
+def encode_trainval_variant(
+    features: pd.DataFrame,
+    labels: pd.Series,
+    indices: SplitIndices,
+    pay_as_categorical: bool,
+    scaler_kind: Preprocessing,
+    domain_features: bool,
+) -> TrainValEncoding:
+    """Fit on train, encode train+validation only — the test split is never touched."""
+    preprocessor = TabularPreprocessor(
+        pay_as_categorical=pay_as_categorical,
+        scaler_kind=scaler_kind,
+        domain_features=domain_features,
+    )
+    preprocessor.fit(features.iloc[indices.train])
+    train = preprocessor.transform(features.iloc[indices.train])
+    builder = MLPBuilder(
+        n_numeric=preprocessor.n_numeric,
+        cat_cardinalities=preprocessor.cat_cardinalities,
+        num_bin_edges=quantile_bin_edges(train.X_num) if preprocessor.n_numeric else None,
+    )
+    return TrainValEncoding(
+        train=train,
+        y_train=labels.iloc[indices.train].to_numpy(),
+        val=preprocessor.transform(features.iloc[indices.val]),
+        y_val=labels.iloc[indices.val].to_numpy(),
+        builder=builder,
+    )
+
+
+class TrainValEncodings:
+    """Train/validation encodings per CASH variant (for the free-form LLM loop).
+
+    Lets the LLM-designed loop evaluate ANY architecture over the full CASH space
+    (any preprocessing, domain features, piecewise-linear embeddings) under its
+    own preprocessing, scored on the validation split — without ever touching the
+    test split.
+    """
+
+    def __init__(
+        self,
+        features: pd.DataFrame,
+        labels: pd.Series,
+        indices: SplitIndices,
+        pay_as_categorical: bool,
+    ) -> None:
+        """Encode train+validation once per (preprocessing, domain-feature) variant."""
+        self.variants: dict[tuple[Preprocessing, bool], TrainValEncoding] = {
+            (scaler_kind, domain): encode_trainval_variant(
+                features, labels, indices, pay_as_categorical, scaler_kind, domain
+            )
+            for scaler_kind in PREPROCESSING_VARIANTS
+            for domain in DOMAIN_FEATURE_VARIANTS
+        }
+
+    def for_spec(self, spec: MLPSpec) -> TrainValEncoding:
+        """Return the train/val encoding matching the spec's preprocessing choice."""
+        return self.variants[(spec.preprocessing, spec.domain_features)]
+
+
 class SplitEncodings:
     """Pre-encoded split for every preprocessing x domain-feature variant."""
 

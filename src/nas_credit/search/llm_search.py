@@ -1,10 +1,15 @@
-"""LLM-guided architecture search.
+"""LLM-guided architecture search (free-form, no schema restriction).
 
 The LLM (run as a clean, separate role; see ``reports/llm_iterations.md``)
 receives only a textual description of the dataset and the validation score of
-its previous proposal — never the data itself and never test results. Each
-proposal is stored as a YAML file in ``reports/llm_iterations/`` and this
-searcher simply trains them in order, mirroring the feedback loop.
+its previous proposal — never the data itself and never test results. It may
+design ANY architecture over the full CASH space (depth, per-layer width /
+activation / dropout / normalization, plain or residual blocks, numeric
+embeddings, preprocessing, domain features, optimiser and regularisation): the
+``MLPSpec`` is a faithful transcription of its free-form proposal, not a fixed
+template. Each proposal is stored in ``reports/llm_iterations/`` and this
+searcher trains them in order, evaluating each under ITS OWN preprocessing on
+the validation split (test is never touched), mirroring the feedback loop.
 """
 
 from __future__ import annotations
@@ -15,13 +20,13 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import yaml
 
-from nas_credit.arrays import LabelArray
 from nas_credit.config import TrainingConfig
-from nas_credit.data.preprocessor import EncodedData
+from nas_credit.data.splitter import SplitIndices
 from nas_credit.errors import SearchError
-from nas_credit.models.builder import MLPBuilder
+from nas_credit.evaluation.split_encoding import TrainValEncodings
 from nas_credit.models.spec import MLPSpec
 from nas_credit.search.base import ArchitectureSearcher, SearchResult
 from nas_credit.training.trainer import Trainer
@@ -36,20 +41,17 @@ class LLMGuidedSearcher(ArchitectureSearcher):
         self,
         iterations_dir: Path,
         training: TrainingConfig,
-        builder: MLPBuilder,
-        train: EncodedData,
-        y_train: LabelArray,
-        val: EncodedData,
-        y_val: LabelArray,
+        features: pd.DataFrame,
+        labels: pd.Series,
+        indices: SplitIndices,
+        pay_as_categorical: bool,
         seed: int = 42,
     ) -> None:
-        """Inject the iteration directory, data and model factory."""
+        """Inject the iteration directory and build per-variant train/val encodings."""
         self.iterations_dir = iterations_dir
         self.training = training
-        self.builder = builder
-        self.train, self.y_train = train, y_train
-        self.val, self.y_val = val, y_val
         self.seed = seed
+        self.encodings = TrainValEncodings(features, labels, indices, pay_as_categorical)
 
     @property
     def name(self) -> str:
@@ -85,9 +87,15 @@ class LLMGuidedSearcher(ArchitectureSearcher):
         best_score = -float(np.inf)
         start = time.perf_counter()
         for iteration, spec in enumerate(self.load_specs(), start=1):
-            model = self.builder.build(spec)
+            encoding = self.encodings.for_spec(spec)
+            model = encoding.builder.build(spec)
             result = trainer.fit(
-                model, self.train, self.y_train, self.val, self.y_val, seed=self.seed
+                model,
+                encoding.train,
+                encoding.y_train,
+                encoding.val,
+                encoding.y_val,
+                seed=self.seed,
             )
             logger.info(
                 "LLM iteration %d (%s): val ROC-AUC %.4f",
