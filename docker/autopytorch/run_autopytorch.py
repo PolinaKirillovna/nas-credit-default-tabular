@@ -101,11 +101,19 @@ def main() -> None:
         print("refit failed:", error)
 
     proba = api.predict_proba(X_test)[:, 1]
+    # Inference timing (brief item 7): measure ONLY repeated predict() on the
+    # already-fitted, in-memory ensemble. Search, refit and container start-up
+    # have all finished above; two warm-up calls on the exact timed subset force
+    # any lazy model loading / preprocessing-pipeline caching to happen before
+    # the clock starts, so the reported figure is steady-state serving cost.
     n = min(1000, len(X_test))
+    X_timing = X_test.iloc[:n]
+    for _ in range(2):
+        api.predict_proba(X_timing)
     timings = []
-    for _ in range(10):
+    for _ in range(20):
         t0 = time.time()
-        api.predict_proba(X_test.iloc[:n])
+        api.predict_proba(X_timing)
         timings.append((time.time() - t0) * 1000.0)
 
     # Incumbent (best single) configuration.
