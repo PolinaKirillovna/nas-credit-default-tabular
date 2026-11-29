@@ -26,5 +26,10 @@
   "batch_size": 256,
   "embedding_dim": 12,
   "use_embeddings": true,
-  "label_smoothing": 0.0
+  "label_smoothing": 0.0,
+  "preprocessing": "standard",
+  "numeric_embedding": "none",
+  "numeric_embedding_dim": 4,
+  "block_type": "plain",
+  "domain_features": false
 }

@@ -28,11 +28,16 @@
     "batch_size": 256,
     "embedding_dim": 12,
     "use_embeddings": true,
-    "label_smoothing": 0.0
+    "label_smoothing": 0.0,
+    "preprocessing": "standard",
+    "numeric_embedding": "none",
+    "numeric_embedding_dim": 4,
+    "block_type": "plain",
+    "domain_features": false
   },
   "best_val_score": 0.7863917304066697,
-  "n_trials": 5,
-  "search_seconds": 131.80032342099912,
+  "n_trials": 10,
+  "search_seconds": 347.0401604290091,
   "history": [
     {
       "number": 1,
@@ -60,10 +65,15 @@
         "batch_size": 512,
         "embedding_dim": 8,
         "use_embeddings": true,
-        "label_smoothing": 0.0
+        "label_smoothing": 0.0,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "plain",
+        "domain_features": false
       },
       "epochs_run": 15,
-      "train_seconds": 14.513293195999722
+      "train_seconds": 10.605219516000943
     },
     {
       "number": 2,
@@ -91,10 +101,15 @@
         "batch_size": 512,
         "embedding_dim": 12,
         "use_embeddings": true,
-        "label_smoothing": 0.0
+        "label_smoothing": 0.0,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "plain",
+        "domain_features": false
       },
       "epochs_run": 38,
-      "train_seconds": 35.61796411099931
+      "train_seconds": 30.153454790997785
     },
     {
       "number": 3,
@@ -128,10 +143,15 @@
         "batch_size": 256,
         "embedding_dim": 12,
         "use_embeddings": true,
-        "label_smoothing": 0.0
+        "label_smoothing": 0.0,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "plain",
+        "domain_features": false
       },
       "epochs_run": 21,
-      "train_seconds": 25.261764479000703
+      "train_seconds": 46.81608296500053
     },
     {
       "number": 4,
@@ -159,10 +179,15 @@
         "batch_size": 256,
         "embedding_dim": 12,
         "use_embeddings": true,
-        "label_smoothing": 0.0
+        "label_smoothing": 0.0,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "plain",
+        "domain_features": false
       },
       "epochs_run": 40,
-      "train_seconds": 40.279018032999375
+      "train_seconds": 46.25090774099226
     },
     {
       "number": 5,
@@ -190,10 +215,171 @@
         "batch_size": 512,
         "embedding_dim": 16,
         "use_embeddings": true,
-        "label_smoothing": 0.0
+        "label_smoothing": 0.0,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "plain",
+        "domain_features": false
       },
       "epochs_run": 17,
-      "train_seconds": 14.141565587999139
+      "train_seconds": 11.395817062992137
+    },
+    {
+      "number": 6,
+      "state": "COMPLETE",
+      "value": 0.7796705352726543,
+      "params": {
+        "name": "llm_iteration_6",
+        "layers": [
+          {
+            "width": 96,
+            "activation": "gelu",
+            "dropout": 0.3,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0008,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.1,
+        "preprocessing": "standard",
+        "numeric_embedding": "periodic",
+        "numeric_embedding_dim": 4,
+        "block_type": "residual",
+        "domain_features": false
+      },
+      "epochs_run": 21,
+      "train_seconds": 29.653530056006275
+    },
+    {
+      "number": 7,
+      "state": "COMPLETE",
+      "value": 0.7781879439995985,
+      "params": {
+        "name": "llm_iteration_7",
+        "layers": [
+          {
+            "width": 96,
+            "activation": "gelu",
+            "dropout": 0.3,
+            "normalization": "batch"
+          },
+          {
+            "width": 96,
+            "activation": "gelu",
+            "dropout": 0.3,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0008,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.1,
+        "preprocessing": "standard",
+        "numeric_embedding": "periodic",
+        "numeric_embedding_dim": 4,
+        "block_type": "residual",
+        "domain_features": false
+      },
+      "epochs_run": 18,
+      "train_seconds": 49.84842783800559
+    },
+    {
+      "number": 8,
+      "state": "COMPLETE",
+      "value": 0.7848559487881633,
+      "params": {
+        "name": "llm_iteration_8",
+        "layers": [
+          {
+            "width": 96,
+            "activation": "gelu",
+            "dropout": 0.3,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0008,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.1,
+        "preprocessing": "standard",
+        "numeric_embedding": "none",
+        "numeric_embedding_dim": 4,
+        "block_type": "residual",
+        "domain_features": false
+      },
+      "epochs_run": 21,
+      "train_seconds": 30.796472496003844
+    },
+    {
+      "number": 9,
+      "state": "COMPLETE",
+      "value": 0.776626499114689,
+      "params": {
+        "name": "llm_iteration_9",
+        "layers": [
+          {
+            "width": 96,
+            "activation": "gelu",
+            "dropout": 0.4,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.0008,
+        "weight_decay": 0.002,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.15,
+        "preprocessing": "standard",
+        "numeric_embedding": "periodic",
+        "numeric_embedding_dim": 4,
+        "block_type": "residual",
+        "domain_features": false
+      },
+      "epochs_run": 31,
+      "train_seconds": 56.768097623993526
+    },
+    {
+      "number": 10,
+      "state": "COMPLETE",
+      "value": 0.7776685137527869,
+      "params": {
+        "name": "llm_iteration_10",
+        "layers": [
+          {
+            "width": 128,
+            "activation": "gelu",
+            "dropout": 0.3,
+            "normalization": "batch"
+          }
+        ],
+        "optimizer": "adamw",
+        "learning_rate": 0.001,
+        "weight_decay": 0.001,
+        "batch_size": 256,
+        "embedding_dim": 12,
+        "use_embeddings": true,
+        "label_smoothing": 0.1,
+        "preprocessing": "standard",
+        "numeric_embedding": "periodic",
+        "numeric_embedding_dim": 4,
+        "block_type": "residual",
+        "domain_features": false
+      },
+      "epochs_run": 18,
+      "train_seconds": 33.74037626599602
     }
   ]
 }
