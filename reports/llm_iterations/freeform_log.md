@@ -22,17 +22,23 @@ authored only after the previous iterations' measured results) runs from iterati
 | 2 | Deep & Cross Network v2 | 0.7809 | 43,061 | 12 s | peaks ep4 then declines to 0.76 — overfits immediately |
 | 3 | Gated Residual Network (GLU blocks) | 0.7828 | 277,425 | 119 s | noisy, peaks ep15; 10× the params did NOT help — capacity is not the bottleneck |
 | 4 | Feature-tokenizing MLP-Mixer | 0.7844 | 25,798 | 121 s | stable plateau; nearly matched the transformer at fewer params and ~2.3× faster |
-| 5 | **Hybrid: tokenizer + 1 attention block + mixer** | **0.7852** | 26,991 | 297 s | peaks ep19 (0.7852), stable; best overall |
+| 5 | Hybrid: tokenizer + 1 attention block + mixer | 0.7852 | 26,991 | 297 s | peaks ep19 (0.7852), stable; best on validation, but within noise of iters 1 and 4 |
 
-**Outcome (a genuine, feedback-driven improvement).** The loop learned from its own
-measurements. Iteration 1 showed per-feature **tokenization** is the key ingredient;
-iteration 3 showed extra **capacity** does not help (validation saturates ~0.785);
-iteration 4 showed cheap **token-mixing** recovers almost all of attention's benefit
-far more cheaply and stably. The final iteration 5 synthesised these lessons — a
-feature tokenizer, ONE lightweight attention block (pairwise interactions) and
-efficient mixer blocks — and **edged past the starting transformer (0.7852 vs
-0.7850) at a similar size**. The best free-form architecture (iteration 5, the
-hybrid) enters the final test benchmark as the `llm_freeform` row.
+**Outcome (read honestly — validation differences among the top three are noise).**
+The loop explored **five architecture families outside the CASH space**. The
+**tokenizer-based models were consistently the best on validation** — FT-Transformer
+(iter 1, 0.7850), FT-Mixer (iter 4, 0.7844) and the hybrid (iter 5, 0.7852) — while
+the Deep & Cross Network (iter 2, 0.7809) and the large gated residual network (iter
+3, 0.7828, 277k params) were clearly worse. **Iterations 1, 4 and 5 lie within
+~±0.001 of each other, i.e. inside the CPU-nondeterminism noise measured elsewhere
+in this project**, so their validation ordering is not meaningful: the +0.0002 of
+iteration 5 over iteration 1 is NOT a genuine improvement and must not be reported
+as one. The only robust signal is which *family* wins: per-feature **tokenization**
+(optionally with cheap token-mixing and a single light attention block) is the right
+choice here; extra capacity (iter 3) and explicit feature crossing (iter 2) are not.
+The best-on-validation file (iteration 5) enters the test benchmark as the
+`llm_freeform` row; the **5-seed test benchmark — not these validation numbers —
+decides the final ranking** among all methods.
 
 The CASH-constrained MLP loop (`llm_guided`, `reports/llm_iterations/iteration_*.yaml`)
 is kept only as a comparison row: there the LLM was restricted to our search space,
