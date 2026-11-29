@@ -52,8 +52,12 @@ class OptunaConfig:
     timeout_s: int | None = 3600
     pruner: str = "hyperband"
     n_startup_trials: int = 10
-    n_warmup_epochs: int = 5
+    n_warmup_epochs: int = 3
     n_folds: int = 5
+    # Search-time epoch budget, kept lower than TrainingConfig.max_epochs so the
+    # CV search covers more trials; the final benchmark retrains at full budget.
+    max_epochs: int = 30
+    patience: int = 6
     sampler_seed: int = 42
     study_name: str = "mlp-nas"
     storage: str | None = None

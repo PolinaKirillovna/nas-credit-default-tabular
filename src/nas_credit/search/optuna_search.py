@@ -132,7 +132,7 @@ class OptunaSearcher(ArchitectureSearcher):
             features, labels, config.n_folds, config.sampler_seed, pay_as_categorical
         )
         self.evaluator = CrossValidatedEvaluator(
-            library, training.max_epochs, training.patience, training.device
+            library, config.max_epochs, config.patience, training.device
         )
 
     @property
@@ -141,57 +141,8 @@ class OptunaSearcher(ArchitectureSearcher):
         return "optuna_tpe"
 
     def suggest_spec(self, trial: optuna.trial.Trial) -> MLPSpec:
-        """Sample one architecture; per-layer params are conditional on depth."""
-        n_layers = trial.suggest_int("n_layers", MIN_LAYERS, MAX_LAYERS)
-        activation_choices = [
-            choice.value for choice in Activation if choice is not Activation.TANH
-        ]
-        activation = Activation(trial.suggest_categorical("activation", activation_choices))
-        normalization = Normalization(
-            trial.suggest_categorical("normalization", [n.value for n in Normalization])
-        )
-        layers = []
-        for layer_index in range(n_layers):
-            width = trial.suggest_int(f"width_l{layer_index}", MIN_WIDTH, MAX_WIDTH, log=True)
-            dropout = trial.suggest_float(f"dropout_l{layer_index}", 0.0, MAX_DROPOUT)
-            layers.append(
-                LayerSpec(
-                    width=width,
-                    activation=activation,
-                    dropout=dropout,
-                    normalization=normalization,
-                )
-            )
-        optimizer_choices = [
-            OptimizerType.ADAM.value,
-            OptimizerType.ADAMW.value,
-            OptimizerType.SGD.value,
-        ]
-        optimizer = OptimizerType(trial.suggest_categorical("optimizer", optimizer_choices))
-        numeric_embedding = NumericEmbedding(
-            trial.suggest_categorical("numeric_embedding", [n.value for n in NumericEmbedding])
-        )
-        return MLPSpec(
-            name=f"optuna_trial{trial.number}",
-            layers=tuple(layers),
-            optimizer=optimizer,
-            learning_rate=trial.suggest_float("learning_rate", *LEARNING_RATE_RANGE, log=True),
-            weight_decay=trial.suggest_float("weight_decay", *WEIGHT_DECAY_RANGE, log=True),
-            batch_size=trial.suggest_categorical("batch_size", list(BATCH_SIZE_CHOICES)),
-            embedding_dim=trial.suggest_int("embedding_dim", *EMBEDDING_DIM_RANGE),
-            label_smoothing=trial.suggest_float("label_smoothing", 0.0, MAX_LABEL_SMOOTHING),
-            preprocessing=Preprocessing(
-                trial.suggest_categorical("preprocessing", [p.value for p in Preprocessing])
-            ),
-            numeric_embedding=numeric_embedding,
-            numeric_embedding_dim=trial.suggest_int(
-                "numeric_embedding_dim", *NUMERIC_EMBEDDING_DIM_RANGE
-            ),
-            block_type=BlockType(
-                trial.suggest_categorical("block_type", [b.value for b in BlockType])
-            ),
-            domain_features=trial.suggest_categorical("domain_features", [False, True]),
-        )
+        """Sample one architecture from the shared conditional space."""
+        return sample_spec(trial)
 
     def objective(self, trial: optuna.trial.Trial) -> float:
         """Train one sampled architecture with CV; return its mean fold ROC-AUC."""
@@ -207,7 +158,7 @@ class OptunaSearcher(ArchitectureSearcher):
         """Create the configured pruner (median by default, hyperband optional)."""
         if self.config.pruner == "hyperband":
             return optuna.pruners.HyperbandPruner(
-                min_resource=self.config.n_warmup_epochs, max_resource=self.training.max_epochs
+                min_resource=self.config.n_warmup_epochs, max_resource=self.config.max_epochs
             )
         return optuna.pruners.MedianPruner(
             n_startup_trials=self.config.n_startup_trials,
@@ -263,3 +214,56 @@ class OptunaSearcher(ArchitectureSearcher):
             search_seconds=elapsed,
             history=history,
         )
+
+
+def sample_spec(trial: optuna.trial.Trial) -> MLPSpec:
+    """Sample one architecture; per-layer params are conditional on depth.
+
+    Shared by the TPE and NSGA-II studies so both explore the same CASH space.
+    """
+    n_layers = trial.suggest_int("n_layers", MIN_LAYERS, MAX_LAYERS)
+    activation_choices = [choice.value for choice in Activation if choice is not Activation.TANH]
+    activation = Activation(trial.suggest_categorical("activation", activation_choices))
+    normalization = Normalization(
+        trial.suggest_categorical("normalization", [n.value for n in Normalization])
+    )
+    layers = []
+    for layer_index in range(n_layers):
+        width = trial.suggest_int(f"width_l{layer_index}", MIN_WIDTH, MAX_WIDTH, log=True)
+        dropout = trial.suggest_float(f"dropout_l{layer_index}", 0.0, MAX_DROPOUT)
+        layers.append(
+            LayerSpec(
+                width=width,
+                activation=activation,
+                dropout=dropout,
+                normalization=normalization,
+            )
+        )
+    optimizer_choices = [
+        OptimizerType.ADAM.value,
+        OptimizerType.ADAMW.value,
+        OptimizerType.SGD.value,
+    ]
+    optimizer = OptimizerType(trial.suggest_categorical("optimizer", optimizer_choices))
+    numeric_embedding = NumericEmbedding(
+        trial.suggest_categorical("numeric_embedding", [n.value for n in NumericEmbedding])
+    )
+    return MLPSpec(
+        name=f"optuna_trial{trial.number}",
+        layers=tuple(layers),
+        optimizer=optimizer,
+        learning_rate=trial.suggest_float("learning_rate", *LEARNING_RATE_RANGE, log=True),
+        weight_decay=trial.suggest_float("weight_decay", *WEIGHT_DECAY_RANGE, log=True),
+        batch_size=trial.suggest_categorical("batch_size", list(BATCH_SIZE_CHOICES)),
+        embedding_dim=trial.suggest_int("embedding_dim", *EMBEDDING_DIM_RANGE),
+        label_smoothing=trial.suggest_float("label_smoothing", 0.0, MAX_LABEL_SMOOTHING),
+        preprocessing=Preprocessing(
+            trial.suggest_categorical("preprocessing", [p.value for p in Preprocessing])
+        ),
+        numeric_embedding=numeric_embedding,
+        numeric_embedding_dim=trial.suggest_int(
+            "numeric_embedding_dim", *NUMERIC_EMBEDDING_DIM_RANGE
+        ),
+        block_type=BlockType(trial.suggest_categorical("block_type", [b.value for b in BlockType])),
+        domain_features=trial.suggest_categorical("domain_features", [False, True]),
+    )

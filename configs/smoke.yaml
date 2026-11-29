@@ -11,6 +11,8 @@ optuna:
   n_startup_trials: 1
   n_warmup_epochs: 1
   n_folds: 3
+  max_epochs: 2
+  patience: 2
 
 benchmark:
   seeds: [0, 1]

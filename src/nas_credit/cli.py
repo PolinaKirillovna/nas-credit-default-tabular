@@ -117,8 +117,8 @@ def build_ensemble(
     )
     evaluator = CrossValidatedEvaluator(
         library,
-        experiment_config.training.max_epochs,
-        experiment_config.training.patience,
+        experiment_config.optuna.max_epochs,
+        experiment_config.optuna.patience,
         experiment_config.training.device,
     )
     oof_predictions: dict[str, FloatArray] = {}

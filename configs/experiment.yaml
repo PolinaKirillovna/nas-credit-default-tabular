@@ -19,11 +19,13 @@ training:
 
 optuna:
   n_trials: 200
-  timeout_s: 14400
+  timeout_s: 9000          # 2.5 h internal cap; whichever of trials/time comes first
   pruner: hyperband
   n_startup_trials: 10
-  n_warmup_epochs: 5
+  n_warmup_epochs: 3
   n_folds: 5
+  max_epochs: 30           # search-time epoch budget (< training.max_epochs=60)
+  patience: 6
   sampler_seed: 42
   study_name: mlp-nas
 
