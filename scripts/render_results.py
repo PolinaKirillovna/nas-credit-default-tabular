@@ -25,7 +25,14 @@ METHOD_LABELS = {
         "Caruana ensemble of Optuna configs (NAS)",
         "Ансамбль Каруаны из конфигураций Optuna (поиск)",
     ),
-    "llm_guided": ("LLM-designed MLP", "Архитектура, предложенная LLM"),
+    "llm_freeform": (
+        "LLM free-form (own PyTorch; best: hybrid)",
+        "LLM, свободная форма (свой PyTorch; лучшая: гибрид)",
+    ),
+    "llm_guided": (
+        "LLM (CASH-constrained MLP) — comparison",
+        "LLM (MLP в рамках CASH) — для сравнения",
+    ),
     "autopytorch": ("Auto-PyTorch (Docker, ensemble)", "Auto-PyTorch (Docker, ансамбль)"),
     "autopytorch_best": (
         "Auto-PyTorch best pipeline (retrained)",
@@ -62,7 +69,10 @@ def load_rows() -> list[dict[str, str]]:
                 "method": str(record["method"]),
                 "roc_auc": fmt_ci(record["test_roc_auc_mean"], record["test_roc_auc_ci"]),
                 "pr_auc": fmt_ci(record["test_pr_auc_mean"], record["test_pr_auc_ci"]),
-                "params": f"{int(record['n_parameters']):,}",
+                # FLAML is an AutoML ensemble whose param count is not comparable (reported n/a).
+                "params": "—"
+                if int(record["n_parameters"]) == 0
+                else f"{int(record['n_parameters']):,}",
                 "train_s": f"{record['train_seconds']:.1f}",
                 "infer_ms": f"{record['inference_ms_per_1k']:.1f}",
             }
