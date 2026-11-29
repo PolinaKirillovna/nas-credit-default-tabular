@@ -1,0 +1,14 @@
+name: llm_iteration_9
+# v2 iter 4: the curves still show mild late-epoch overfitting; push regularisation
+# (dropout 0.4, label smoothing 0.15) on the residual+periodic backbone.
+layers:
+  - {width: 96, activation: gelu, dropout: 0.4, normalization: batch}
+optimizer: adamw
+learning_rate: 0.0008
+weight_decay: 0.002
+batch_size: 256
+embedding_dim: 12
+label_smoothing: 0.15
+numeric_embedding: periodic
+numeric_embedding_dim: 4
+block_type: residual

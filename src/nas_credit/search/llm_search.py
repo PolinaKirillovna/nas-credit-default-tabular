@@ -57,8 +57,11 @@ class LLMGuidedSearcher(ArchitectureSearcher):
         return "llm_guided"
 
     def load_specs(self) -> list[MLPSpec]:
-        """Load iteration YAMLs in filename order (iteration_1.yaml, ...)."""
-        paths = sorted(self.iterations_dir.glob("iteration_*.yaml"))
+        """Load iteration YAMLs in numeric order (iteration_1, ..., iteration_10)."""
+        paths = sorted(
+            self.iterations_dir.glob("iteration_*.yaml"),
+            key=lambda path: int(path.stem.split("_")[-1]),
+        )
         if not paths:
             raise SearchError(f"No iteration specs found in {self.iterations_dir}")
         specs = []

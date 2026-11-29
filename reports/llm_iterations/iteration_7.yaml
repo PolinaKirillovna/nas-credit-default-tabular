@@ -1,0 +1,15 @@
+name: llm_iteration_7
+# v2 iter 2: add a second residual block to test whether residual connections let
+# depth help where plain depth did not (v1 iter 3 funnel lost AUC).
+layers:
+  - {width: 96, activation: gelu, dropout: 0.3, normalization: batch}
+  - {width: 96, activation: gelu, dropout: 0.3, normalization: batch}
+optimizer: adamw
+learning_rate: 0.0008
+weight_decay: 0.001
+batch_size: 256
+embedding_dim: 12
+label_smoothing: 0.1
+numeric_embedding: periodic
+numeric_embedding_dim: 4
+block_type: residual

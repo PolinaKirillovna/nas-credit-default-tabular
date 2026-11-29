@@ -1,0 +1,14 @@
+name: llm_iteration_8
+# v2 iter 3: ablate the periodic numeric embedding (set to none) on the single
+# residual block to isolate its contribution; keep label smoothing.
+layers:
+  - {width: 96, activation: gelu, dropout: 0.3, normalization: batch}
+optimizer: adamw
+learning_rate: 0.0008
+weight_decay: 0.001
+batch_size: 256
+embedding_dim: 12
+label_smoothing: 0.1
+numeric_embedding: none
+numeric_embedding_dim: 4
+block_type: residual
