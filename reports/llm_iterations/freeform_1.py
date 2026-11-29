@@ -1,5 +1,10 @@
 """Free-form LLM iteration 1 — FT-Transformer (verbatim, authored by the LLM).
 
+PROVENANCE: iterations 1 and 2 were authored UP FRONT, before any full-data
+feedback (two baseline families). From iteration 3 on, each file is authored only
+after the previous iterations' real full-data validation ROC-AUC, learning curve
+and errors, with the prompt saved verbatim first.
+
 Role: Claude (via Claude Code), designing freely. I was given only a textual
 description of a tabular binary-classification dataset (mixed numeric + low-
 cardinality categorical columns, ~25k train rows, class-imbalanced, ranked by
@@ -16,6 +21,7 @@ treated as categorical (embedded), the rest are standardized numerics.
 
 from __future__ import annotations
 
+import logging
 import time
 
 import numpy as np
@@ -25,6 +31,7 @@ from sklearn.metrics import roc_auc_score
 from torch import nn
 
 ARCHITECTURE_NAME = "FT-Transformer (feature tokenizer + transformer encoder)"
+logger = logging.getLogger(__name__)
 
 CATEGORICAL_MAX_UNIQUE = 15
 TOKEN_DIM = 32
@@ -183,6 +190,7 @@ def fit_predictor(
             optimizer.step()
         fitted = FittedFTTransformer(model, tokenizer)
         auc = roc_auc_score(y_val, fitted.predict_proba(x_val))
+        logger.info("freeform_1 FT-Transformer epoch %d val_auc %.4f", epoch, auc)
         if auc > best_auc:
             best_auc, waited = auc, 0
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}

@@ -36,6 +36,7 @@ from nas_credit.search.freeform import (
     inference_ms_per_1k,
     score_on_test,
 )
+from nas_credit.search.freeform import iteration_files as freeform_iteration_files
 from nas_credit.search.llm_search import LLMGuidedSearcher
 from nas_credit.search.multiobjective import MultiObjectiveSearcher
 from nas_credit.search.optuna_search import OptunaSearcher, select_top_specs
@@ -284,8 +285,15 @@ def train_spec(
 def run_freeform(
     config: str = CONFIG_OPTION,
     time_budget_s: int = typer.Option(300, "--budget-s", help="wall-clock budget per iteration"),
+    only: str = typer.Option("", "--only", help="run a single iteration, e.g. freeform_3"),
 ) -> None:
-    """Run the free-form LLM loop (standalone PyTorch files) on raw train/val (item 9)."""
+    """Run the free-form LLM loop (standalone PyTorch files) on raw train/val (item 9).
+
+    Each iteration's record is written to ``results/freeform/<name>.json`` so the
+    honest loop can be run incrementally (``--only freeform_3`` after authoring it
+    from the previous iterations' real feedback); the best across all per-iteration
+    records is aggregated into ``results/freeform_best.json`` for the benchmark.
+    """
     experiment_config = ExperimentConfig.from_yaml(config)
     set_global_seed(experiment_config.seed)
     configure_torch(experiment_config.training)
@@ -299,17 +307,28 @@ def run_freeform(
         seed=experiment_config.seed,
         time_budget_s=float(time_budget_s),
     )
-    result = searcher.search()
-    payload = {
-        "best": asdict(result.best),
-        "history": [asdict(record) for record in result.history],
-    }
-    out_path = experiment_config.results_dir / "freeform_best.json"
-    experiment_config.results_dir.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    freeform_dir = experiment_config.results_dir / "freeform"
+    freeform_dir.mkdir(parents=True, exist_ok=True)
+    paths = (
+        [LLM_ITERATIONS_DIR / f"{only}.py"]
+        if only
+        else freeform_iteration_files(LLM_ITERATIONS_DIR)
+    )
+    for path in paths:
+        record = searcher.evaluate_file(path)
+        (freeform_dir / f"{record.name}.json").write_text(
+            json.dumps(asdict(record), indent=2), encoding="utf-8"
+        )
+    records = [
+        json.loads(result_path.read_text(encoding="utf-8"))
+        for result_path in sorted(freeform_dir.glob("freeform_*.json"))
+    ]
+    best = max(records, key=lambda record: record["val_roc_auc"])
+    (experiment_config.results_dir / "freeform_best.json").write_text(
+        json.dumps({"best": best, "history": records}, indent=2), encoding="utf-8"
+    )
     typer.echo(
-        f"Free-form best: {result.best.name} ({result.best.architecture}) "
-        f"val {result.best.val_roc_auc:.4f} -> {out_path}"
+        f"Free-form best: {best['name']} ({best['architecture']}) val {best['val_roc_auc']:.4f}"
     )
 
 

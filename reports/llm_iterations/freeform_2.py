@@ -1,18 +1,23 @@
 """Free-form LLM iteration 2 — Deep & Cross Network v2 (verbatim, LLM-authored).
 
-Role: Claude (via Claude Code), designing freely. Feedback from iteration 1
-(FT-Transformer) was a solid validation ROC-AUC, but a transformer is heavy for
-~25k rows. For iteration 2 I try a completely different inductive bias: a
+PROVENANCE: iterations 1 and 2 were both authored UP FRONT, before any full-data
+feedback — two baseline families written together. So this file's design was NOT
+informed by a measured iteration-1 score. From iteration 3 on, each file is
+authored only after seeing the real full-data validation ROC-AUC, learning curve
+and errors of the previous iterations (prompts saved verbatim first).
+
+Role: Claude (via Claude Code), designing freely. A transformer (iteration 1) is
+heavy for ~25k rows, so for iteration 2 I try a different inductive bias: a
 **Deep & Cross Network v2** (Wang et al. 2021). The cross network learns bounded-
 degree explicit feature interactions through x_{l+1} = x0 ⊙ (W_l x_l + b_l) + x_l,
-which is exactly the kind of multiplicative interaction (e.g. utilisation × delay)
-that credit risk depends on, while a parallel deep tower captures the rest. It is
-far cheaper than attention. I do my own preprocessing: standardize numerics,
-embed low-cardinality columns, concatenate into x0.
+exactly the kind of multiplicative interaction (e.g. utilisation × delay) that
+credit risk depends on, while a parallel deep tower captures the rest. I do my own
+preprocessing: standardize numerics, embed low-cardinality columns, concatenate.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 
 import numpy as np
@@ -22,6 +27,7 @@ from sklearn.metrics import roc_auc_score
 from torch import nn
 
 ARCHITECTURE_NAME = "Deep & Cross Network v2 (explicit feature crossing + deep tower)"
+logger = logging.getLogger(__name__)
 
 CATEGORICAL_MAX_UNIQUE = 15
 EMBED_DIM = 8
@@ -177,6 +183,7 @@ def fit_predictor(x_train, y_train, x_val, y_val, seed, time_budget_s):  # noqa:
             loss.backward()
             optimizer.step()
         auc = roc_auc_score(y_val, FittedDCN(model, encoder).predict_proba(x_val))
+        logger.info("freeform_2 DCNv2 epoch %d val_auc %.4f", epoch, auc)
         if auc > best_auc:
             best_auc, waited = auc, 0
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
