@@ -307,6 +307,7 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     specs: dict[str, MLPSpec] = {}
     spec_paths = {
         "optuna_tpe": experiment_config.results_dir / "best_spec_optuna.json",
+        "nsga_production": experiment_config.results_dir / "best_spec_production.json",
         "llm_guided": experiment_config.results_dir / "best_spec_llm.json",
     }
     for method, path in spec_paths.items():
@@ -333,6 +334,9 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
         data.y_test,
     )
     results_frame = bench.run(specs)
+    results_frame = pd.concat(
+        [results_frame, benchmark_ensemble(bench, experiment_config)], ignore_index=True
+    )
     lgbm_frame = run_lightgbm_reference(
         data.X_raw, data.y_raw, data.indices, experiment_config.benchmark
     )
@@ -352,6 +356,22 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     plot_learning_curves(bench.histories, experiment_config.figures_dir / "learning_curves.png")
     plot_pareto(summary, experiment_config.figures_dir / "pareto_auc_vs_latency.png")
     typer.echo(summary.to_string(index=False))
+
+
+def benchmark_ensemble(bench: Benchmark, experiment_config: ExperimentConfig) -> pd.DataFrame:
+    """Evaluate the Caruana ensemble per seed, if its definition exists."""
+    path = experiment_config.results_dir / "ensemble_members.json"
+    if not path.exists():
+        logger.warning("No ensemble definition at %s — run build-ensemble first", path)
+        return pd.DataFrame()
+    definition = EnsembleDefinition.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    rows = [
+        asdict(bench.evaluate_ensemble(definition, seed))
+        for seed in experiment_config.benchmark.seeds
+    ]
+    for row in rows:
+        logger.info("optuna_ensemble seed=%d test ROC-AUC %.4f", row["seed"], row["test_roc_auc"])
+    return pd.DataFrame(rows)
 
 
 def summarise(results_frame: pd.DataFrame, confidence: float) -> pd.DataFrame:

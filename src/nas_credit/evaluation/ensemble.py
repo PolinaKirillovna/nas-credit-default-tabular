@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 from sklearn.metrics import roc_auc_score
@@ -46,6 +47,16 @@ class EnsembleDefinition:
             "selection_rounds": self.selection_rounds,
             "extra": self.extra,
         }
+
+    @staticmethod
+    def from_dict(raw: dict[str, Any]) -> EnsembleDefinition:
+        """Rebuild an ensemble definition previously written by :meth:`to_dict`."""
+        return EnsembleDefinition(
+            members=tuple(MLPSpec.from_dict(member) for member in raw["members"]),
+            weights=tuple(float(weight) for weight in raw["weights"]),
+            oof_roc_auc=float(raw["oof_roc_auc"]),
+            selection_rounds=int(raw["selection_rounds"]),
+        )
 
 
 def caruana_selection(
