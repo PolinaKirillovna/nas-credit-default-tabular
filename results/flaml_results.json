@@ -1,0 +1,41 @@
+[
+  {
+    "method": "flaml_ceiling",
+    "seed": 0,
+    "test_roc_auc": 0.7852839088452246,
+    "test_pr_auc": 0.559689918867921,
+    "test_log_loss": 0.42586498088330604,
+    "val_roc_auc": 0.7850459336597633,
+    "n_parameters": 0,
+    "train_seconds": 303.90248706899,
+    "inference_ms_per_1k": 54.19372650794685,
+    "epochs_run": 0,
+    "best_estimator": "lgbm"
+  },
+  {
+    "method": "flaml_ceiling",
+    "seed": 1,
+    "test_roc_auc": 0.7833598807159908,
+    "test_pr_auc": 0.5588221254854424,
+    "test_log_loss": 0.42678194310477346,
+    "val_roc_auc": 0.785995943256056,
+    "n_parameters": 0,
+    "train_seconds": 308.6520956979948,
+    "inference_ms_per_1k": 82.53709549171617,
+    "epochs_run": 0,
+    "best_estimator": "lgbm"
+  },
+  {
+    "method": "flaml_ceiling",
+    "seed": 2,
+    "test_roc_auc": 0.780503659524441,
+    "test_pr_auc": 0.5513399238434928,
+    "test_log_loss": 0.43441067111836784,
+    "val_roc_auc": 0.7824542543363783,
+    "n_parameters": 0,
+    "train_seconds": 304.4634963009885,
+    "inference_ms_per_1k": 94.15980249468703,
+    "epochs_run": 0,
+    "best_estimator": "lgbm"
+  }
+]

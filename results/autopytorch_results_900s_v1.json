@@ -1,0 +1,501 @@
+[
+  {
+    "seed": 0,
+    "search_seconds": 907.976306438446,
+    "refit_seconds": 110.06020760536194,
+    "test_roc_auc": 0.7721990838644005,
+    "test_pr_auc": 0.5469032427633054,
+    "test_log_loss": 0.48289641647341647,
+    "inference_ms_per_1k": 6024.653911590576,
+    "incumbent": {},
+    "ensemble": {
+      "n_members": 2,
+      "weights_nonzero": 2,
+      "total_parameters": 2573706
+    },
+    "members": [
+      {
+        "identifier": "(0, 2, 5.555555555555555)",
+        "n_parameters": 193186
+      },
+      {
+        "identifier": "(0, 5, 5.555555555555555)",
+        "n_parameters": 2380520
+      }
+    ],
+    "best_member": {
+      "identifier": "(0, 2, 5.555555555555555)",
+      "n_parameters": 193186,
+      "architecture": [
+        {
+          "type": "linear",
+          "in": 23,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 128
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 128,
+          "out": 2
+        }
+      ]
+    },
+    "statistics": "autoPyTorch results:\n\tDataset name: f7c73c19-eb58-11f1-8001-8241251c83fc\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7701384729429207\n\tNumber of target algorithm runs: 6\n\tNumber of successful target algorithm runs: 3\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 2\n\tNumber of target algorithms that exceeded the memory limit: 1\n"
+  },
+  {
+    "seed": 1,
+    "search_seconds": 907.4577639102936,
+    "refit_seconds": 111.13416886329651,
+    "test_roc_auc": 0.7650943734363687,
+    "test_pr_auc": 0.554801559157616,
+    "test_log_loss": 0.5518636728164925,
+    "inference_ms_per_1k": 11282.957196235657,
+    "incumbent": {},
+    "ensemble": {
+      "n_members": 2,
+      "weights_nonzero": 2,
+      "total_parameters": 2047912
+    },
+    "members": [
+      {
+        "identifier": "(1, 2, 5.555555555555555)",
+        "n_parameters": 193186
+      },
+      {
+        "identifier": "(1, 4, 5.555555555555555)",
+        "n_parameters": 1854726
+      }
+    ],
+    "best_member": {
+      "identifier": "(1, 2, 5.555555555555555)",
+      "n_parameters": 193186,
+      "architecture": [
+        {
+          "type": "linear",
+          "in": 23,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 128
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 128,
+          "out": 2
+        }
+      ]
+    },
+    "statistics": "autoPyTorch results:\n\tDataset name: 8a39397e-eb5b-11f1-8001-3ead4ce20d13\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7550369162342477\n\tNumber of target algorithm runs: 4\n\tNumber of successful target algorithm runs: 2\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 2\n\tNumber of target algorithms that exceeded the memory limit: 0\n"
+  },
+  {
+    "seed": 2,
+    "search_seconds": 900.3170700073242,
+    "refit_seconds": 108.85939836502075,
+    "test_roc_auc": 0.74711101871698,
+    "test_pr_auc": 0.5390786846401635,
+    "test_log_loss": 0.6428785708162343,
+    "inference_ms_per_1k": 3260.548710823059,
+    "incumbent": {},
+    "ensemble": {
+      "n_members": 2,
+      "weights_nonzero": 2,
+      "total_parameters": 672491
+    },
+    "members": [
+      {
+        "identifier": "(2, 2, 5.555555555555555)",
+        "n_parameters": 193186
+      },
+      {
+        "identifier": "(2, 4, 5.555555555555555)",
+        "n_parameters": 479305
+      }
+    ],
+    "best_member": {
+      "identifier": "(2, 2, 5.555555555555555)",
+      "n_parameters": 193186,
+      "architecture": [
+        {
+          "type": "linear",
+          "in": 23,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 128
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 128,
+          "out": 2
+        }
+      ]
+    },
+    "statistics": "autoPyTorch results:\n\tDataset name: 47563cef-eb5e-11f1-8001-ee0d458a2866\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7418587101556707\n\tNumber of target algorithm runs: 6\n\tNumber of successful target algorithm runs: 2\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 3\n\tNumber of target algorithms that exceeded the memory limit: 1\n"
+  },
+  {
+    "seed": 3,
+    "search_seconds": 910.0177316665649,
+    "refit_seconds": 68.12121295928955,
+    "test_roc_auc": 0.7746575961118001,
+    "test_pr_auc": 0.5446183383934857,
+    "test_log_loss": 0.6466137154040573,
+    "inference_ms_per_1k": 7706.044435501099,
+    "incumbent": {},
+    "ensemble": {
+      "n_members": 3,
+      "weights_nonzero": 3,
+      "total_parameters": 757250
+    },
+    "members": [
+      {
+        "identifier": "(3, 2, 5.555555555555555)",
+        "n_parameters": 193186
+      },
+      {
+        "identifier": "(3, 5, 5.555555555555555)",
+        "n_parameters": 278771
+      },
+      {
+        "identifier": "(3, 7, 5.555555555555555)",
+        "n_parameters": 285293
+      }
+    ],
+    "best_member": {
+      "identifier": "(3, 2, 5.555555555555555)",
+      "n_parameters": 193186,
+      "architecture": [
+        {
+          "type": "linear",
+          "in": 23,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 128
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 128,
+          "out": 2
+        }
+      ]
+    },
+    "statistics": "autoPyTorch results:\n\tDataset name: ce57613b-eb60-11f1-8001-060ca29f8b9d\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7718373610081541\n\tNumber of target algorithm runs: 7\n\tNumber of successful target algorithm runs: 4\n\tNumber of crashed target algorithm runs: 0\n\tNumber of target algorithms that exceeded the time limit: 3\n\tNumber of target algorithms that exceeded the memory limit: 0\n"
+  },
+  {
+    "seed": 4,
+    "search_seconds": 909.467098236084,
+    "refit_seconds": 112.33705830574036,
+    "test_roc_auc": 0.7633250417565718,
+    "test_pr_auc": 0.5522452921364969,
+    "test_log_loss": 0.5289034722075838,
+    "inference_ms_per_1k": 5206.831097602844,
+    "incumbent": {},
+    "ensemble": {
+      "n_members": 2,
+      "weights_nonzero": 2,
+      "total_parameters": 2595416
+    },
+    "members": [
+      {
+        "identifier": "(4, 2, 5.555555555555555)",
+        "n_parameters": 193186
+      },
+      {
+        "identifier": "(4, 5, 5.555555555555555)",
+        "n_parameters": 2402230
+      }
+    ],
+    "best_member": {
+      "identifier": "(4, 2, 5.555555555555555)",
+      "n_parameters": 193186,
+      "architecture": [
+        {
+          "type": "linear",
+          "in": 23,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "batchnorm"
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 200
+        },
+        {
+          "type": "linear",
+          "in": 200,
+          "out": 128
+        },
+        {
+          "type": "activation",
+          "name": "relu"
+        },
+        {
+          "type": "linear",
+          "in": 128,
+          "out": 2
+        }
+      ]
+    },
+    "statistics": "autoPyTorch results:\n\tDataset name: 5ff27364-eb63-11f1-8001-f60a9a18ab48\n\tOptimisation Metric: roc_auc\n\tBest validation score: 0.7488978502594515\n\tNumber of target algorithm runs: 7\n\tNumber of successful target algorithm runs: 4\n\tNumber of crashed target algorithm runs: 1\n\tNumber of target algorithms that exceeded the time limit: 2\n\tNumber of target algorithms that exceeded the memory limit: 0\n"
+  }
+]

@@ -194,7 +194,7 @@ search finished; the LLM never receives test numbers.
 
 - Split 21,000/4,500/4,500; positives 22.1%.
 - **Test ranking:** LightGBM tuned (Optuna, same CV) **0.7844 ± 0.0012** > FLAML ceiling
-  0.7830 > **NSGA-II production point 0.7820 ± 0.0012** (6,297 params, 1.6 ms/1k — best NAS
+  0.7830 > **NSGA-II production point 0.7820 ± 0.0012** (6,297 params, 1.2 ms/1k — best NAS
   method, smallest and fastest) > Caruana ensemble 0.7811 > **Optuna TPE 0.7809 ± 0.0015**
   (9,169 params) > LightGBM defaults 0.7788 > **LLM free-form 0.7745 ± 0.0025** (hybrid) >
   Auto-PyTorch ensemble 0.7709 ± 0.0181 > **LLM CASH-constrained 0.7692** (comparison) >

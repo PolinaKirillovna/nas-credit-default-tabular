@@ -2,23 +2,28 @@
   "name": "optuna_best",
   "layers": [
     {
-      "width": 25,
-      "activation": "gelu",
-      "dropout": 0.3625094521868848,
+      "width": 100,
+      "activation": "relu",
+      "dropout": 0.3836759753755059,
       "normalization": "none"
     },
     {
-      "width": 86,
+      "width": 31,
       "activation": "gelu",
-      "dropout": 0.308614182063088,
-      "normalization": "none"
+      "dropout": 0.4043617429853674,
+      "normalization": "layer"
     }
   ],
-  "optimizer": "adam",
-  "learning_rate": 0.0028312780796964855,
-  "weight_decay": 0.0002909900473857385,
-  "batch_size": 128,
-  "embedding_dim": 8,
+  "optimizer": "adamw",
+  "learning_rate": 0.03803948722638788,
+  "weight_decay": 0.0004253062712539321,
+  "batch_size": 256,
+  "embedding_dim": 4,
   "use_embeddings": true,
-  "label_smoothing": 0.0
+  "label_smoothing": 0.054047817686545305,
+  "preprocessing": "quantile_normal",
+  "numeric_embedding": "none",
+  "numeric_embedding_dim": 8,
+  "block_type": "plain",
+  "domain_features": true
 }

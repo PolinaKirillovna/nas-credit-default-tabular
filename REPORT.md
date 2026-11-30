@@ -147,16 +147,16 @@ LLM, larger Auto-PyTorch budget, tuned-LightGBM + FLAML references):
 
 | Method | Test ROC-AUC (±95% CI) | PR-AUC (±95% CI) | Params | Train s | Inference ms/1k |
 |---|---|---|---|---|---|
-| LightGBM tuned (Optuna, same CV) — reference | 0.7844 ± 0.0012 | 0.5634 ± 0.0019 | 11,067 | 2.3 | 45.7 |
+| LightGBM tuned (Optuna, same CV) — reference | 0.7844 ± 0.0012 | 0.5634 ± 0.0019 | 11,067 | 2.4 | 44.3 |
 | FLAML AutoML ceiling — reference | 0.7830 ± 0.0060 | 0.5566 ± 0.0114 | — | 305.7 | 82.5 |
-| NSGA-II production point (NAS) | 0.7820 ± 0.0012 | 0.5536 ± 0.0036 | 6,297 | 25.0 | 1.6 |
-| Caruana ensemble of Optuna configs (NAS) | 0.7811 ± 0.0006 | 0.5534 ± 0.0006 | 101,901 | 101.3 | 7.6 |
-| Optuna TPE (NAS) | 0.7809 ± 0.0015 | 0.5514 ± 0.0035 | 9,169 | 14.7 | 1.0 |
-| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.5 | 6.8 |
-| LLM free-form (own PyTorch; best: hybrid) | 0.7745 ± 0.0025 | 0.5462 ± 0.0097 | 26,991 | 111.1 | 50.4 |
-| Auto-PyTorch (Docker, ensemble) | 0.7709 ± 0.0181 | 0.5469 ± 0.0044 | 733,426 (193k–1.54M) | 85 (refit) | 6238.5 |
-| LLM (CASH-constrained MLP) — comparison | 0.7692 ± 0.0021 | 0.5479 ± 0.0048 | 27,593 | 16.8 | 1.5 |
-| Auto-PyTorch best pipeline (retrained) | 0.7645 ± 0.0037 | 0.5416 ± 0.0077 | 206,345 | 12.9 | 3.3 |
+| NSGA-II production point (NAS) | 0.7820 ± 0.0012 | 0.5536 ± 0.0036 | 6,297 | 12.6 | 1.2 |
+| Caruana ensemble of Optuna configs (NAS) | 0.7811 ± 0.0006 | 0.5534 ± 0.0006 | 101,901 | 100.0 | 8.5 |
+| Optuna TPE (NAS) | 0.7809 ± 0.0015 | 0.5514 ± 0.0035 | 9,169 | 11.2 | 1.3 |
+| LightGBM reference (defaults) | 0.7788 ± 0.0000 | 0.5501 ± 0.0000 | 1,054 | 0.5 | 6.9 |
+| LLM free-form (own PyTorch; best: hybrid) | 0.7745 ± 0.0025 | 0.5462 ± 0.0097 | 26,991 | 110.9 | 53.1 |
+| Auto-PyTorch (Docker, ensemble) | 0.7709 ± 0.0181 | 0.5469 ± 0.0044 | 733,426 (193,186–1,544,312) | 85 (refit) | 6238.5 |
+| LLM (CASH-constrained MLP) — comparison | 0.7692 ± 0.0021 | 0.5479 ± 0.0048 | 27,593 | 14.6 | 1.4 |
+| Auto-PyTorch best pipeline (retrained) | 0.7645 ± 0.0037 | 0.5416 ± 0.0077 | 206,345 | 11.3 | 3.0 |
 | Naive prior baseline | 0.5000 | 0.2211 | 0 | 0.0 | ~0 |
 
 (t-intervals over 5 seeds; LightGBM defaults are deterministic, hence ±0.0000. FLAML is
@@ -187,7 +187,7 @@ CI band over 5 seeds, all searched architectures on one figure);
   the Optuna TPE net rises to 0.7809, closer to a well-tuned GBM.
 - **A tuned GBM still wins (0.7844).** No searched neural method beats it here — reported
   as it comes out. Among the NAS methods the **NSGA-II production point leads (0.7820)**
-  and is the smallest and fastest (6,297 params, 1.6 ms/1k): the multi-objective search
+  and is the smallest and fastest (6,297 params, 1.2 ms/1k): the multi-objective search
   found a compact net that edges the plain TPE winner.
 - **Ensembling helped CV but not test.** The Caruana ensemble's out-of-fold ROC-AUC
   (0.7888) did not carry to test (0.7811 ≈ the single net 0.7809) while costing ~10× the

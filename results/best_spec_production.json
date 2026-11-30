@@ -1,0 +1,23 @@
+{
+  "name": "nsga_trial9",
+  "layers": [
+    {
+      "width": 22,
+      "activation": "gelu",
+      "dropout": 0.009110912825774864,
+      "normalization": "none"
+    }
+  ],
+  "optimizer": "sgd",
+  "learning_rate": 0.025730178030080878,
+  "weight_decay": 2.5714190847345337e-06,
+  "batch_size": 1024,
+  "embedding_dim": 16,
+  "use_embeddings": true,
+  "label_smoothing": 0.0825235353822853,
+  "preprocessing": "quantile_normal",
+  "numeric_embedding": "piecewise_linear",
+  "numeric_embedding_dim": 4,
+  "block_type": "plain",
+  "domain_features": true
+}

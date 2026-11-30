@@ -1,0 +1,255 @@
+{
+  "members": [
+    {
+      "name": "optuna_trial129",
+      "layers": [
+        {
+          "width": 100,
+          "activation": "relu",
+          "dropout": 0.3836759753755059,
+          "normalization": "none"
+        },
+        {
+          "width": 31,
+          "activation": "gelu",
+          "dropout": 0.4043617429853674,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.03803948722638788,
+      "weight_decay": 0.0004253062712539321,
+      "batch_size": 256,
+      "embedding_dim": 4,
+      "use_embeddings": true,
+      "label_smoothing": 0.054047817686545305,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 8,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial63",
+      "layers": [
+        {
+          "width": 156,
+          "activation": "relu",
+          "dropout": 0.4748544250551289,
+          "normalization": "none"
+        },
+        {
+          "width": 57,
+          "activation": "leaky_relu",
+          "dropout": 0.1307994291118963,
+          "normalization": "layer"
+        },
+        {
+          "width": 231,
+          "activation": "silu",
+          "dropout": 0.33829681288516417,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.022968318877505917,
+      "weight_decay": 0.0006764727601934431,
+      "batch_size": 256,
+      "embedding_dim": 6,
+      "use_embeddings": true,
+      "label_smoothing": 0.025096781589585376,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 7,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial111",
+      "layers": [
+        {
+          "width": 107,
+          "activation": "relu",
+          "dropout": 0.4255907326483636,
+          "normalization": "none"
+        },
+        {
+          "width": 25,
+          "activation": "gelu",
+          "dropout": 0.301223737723894,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.02453799159545348,
+      "weight_decay": 0.0006471190690747952,
+      "batch_size": 256,
+      "embedding_dim": 5,
+      "use_embeddings": true,
+      "label_smoothing": 0.06574312437149693,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 7,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial130",
+      "layers": [
+        {
+          "width": 98,
+          "activation": "relu",
+          "dropout": 0.4059554176150172,
+          "normalization": "none"
+        },
+        {
+          "width": 31,
+          "activation": "gelu",
+          "dropout": 0.40270530227083656,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.03452902827693902,
+      "weight_decay": 0.0006922983682318497,
+      "batch_size": 256,
+      "embedding_dim": 4,
+      "use_embeddings": true,
+      "label_smoothing": 0.0652191038667414,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 7,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial142",
+      "layers": [
+        {
+          "width": 105,
+          "activation": "relu",
+          "dropout": 0.4032504571307574,
+          "normalization": "none"
+        },
+        {
+          "width": 33,
+          "activation": "gelu",
+          "dropout": 0.4115828790663797,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.024184175875359117,
+      "weight_decay": 0.0013349920456578793,
+      "batch_size": 256,
+      "embedding_dim": 4,
+      "use_embeddings": true,
+      "label_smoothing": 0.05000106744014528,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 8,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial135",
+      "layers": [
+        {
+          "width": 100,
+          "activation": "relu",
+          "dropout": 0.3495506959052269,
+          "normalization": "none"
+        },
+        {
+          "width": 32,
+          "activation": "gelu",
+          "dropout": 0.41162935335348555,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.027390488672844732,
+      "weight_decay": 0.000761667890049256,
+      "batch_size": 256,
+      "embedding_dim": 5,
+      "use_embeddings": true,
+      "label_smoothing": 0.07124301218588788,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 7,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial124",
+      "layers": [
+        {
+          "width": 89,
+          "activation": "relu",
+          "dropout": 0.4200917484572325,
+          "normalization": "none"
+        },
+        {
+          "width": 24,
+          "activation": "gelu",
+          "dropout": 0.347569325375195,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.021092766809462753,
+      "weight_decay": 0.0004389871268770268,
+      "batch_size": 256,
+      "embedding_dim": 5,
+      "use_embeddings": true,
+      "label_smoothing": 0.05362031959071012,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 7,
+      "block_type": "plain",
+      "domain_features": true
+    },
+    {
+      "name": "optuna_trial146",
+      "layers": [
+        {
+          "width": 113,
+          "activation": "relu",
+          "dropout": 0.4261579962190491,
+          "normalization": "none"
+        },
+        {
+          "width": 27,
+          "activation": "gelu",
+          "dropout": 0.350949352207427,
+          "normalization": "layer"
+        }
+      ],
+      "optimizer": "adamw",
+      "learning_rate": 0.018920062090174303,
+      "weight_decay": 0.001695643285796896,
+      "batch_size": 256,
+      "embedding_dim": 4,
+      "use_embeddings": true,
+      "label_smoothing": 0.043125765144656596,
+      "preprocessing": "quantile_normal",
+      "numeric_embedding": "none",
+      "numeric_embedding_dim": 8,
+      "block_type": "plain",
+      "domain_features": true
+    }
+  ],
+  "weights": [
+    0.1111111111111111,
+    0.2962962962962963,
+    0.07407407407407407,
+    0.07407407407407407,
+    0.07407407407407407,
+    0.1111111111111111,
+    0.2222222222222222,
+    0.037037037037037035
+  ],
+  "oof_roc_auc": 0.788771238757795,
+  "selection_rounds": 8,
+  "extra": {}
+}
