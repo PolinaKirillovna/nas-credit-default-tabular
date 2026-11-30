@@ -156,6 +156,7 @@ class FittedHybrid:
     def __init__(self, model: HybridMixer, encoder: Encoder) -> None:
         self.model = model
         self.encoder = encoder
+        self.val_curve: list[float] = []  # per-epoch validation ROC-AUC, for the learning-curve figure
 
     @property
     def n_parameters(self) -> int:
@@ -191,6 +192,7 @@ def fit_predictor(x_train, y_train, x_val, y_val, seed, time_budget_s):  # noqa:
     )
 
     best_auc, best_state, waited = -1.0, None, 0
+    curve: list[float] = []
     start = time.perf_counter()
     for epoch in range(MAX_EPOCHS):
         model.train()
@@ -200,6 +202,7 @@ def fit_predictor(x_train, y_train, x_val, y_val, seed, time_budget_s):  # noqa:
             loss.backward()
             optimizer.step()
         auc = roc_auc_score(y_val, FittedHybrid(model, encoder).predict_proba(x_val))
+        curve.append(float(auc))
         logger.info("freeform_5 Hybrid epoch %d val_auc %.4f", epoch, auc)
         if auc > best_auc:
             best_auc, waited = auc, 0
@@ -210,4 +213,6 @@ def fit_predictor(x_train, y_train, x_val, y_val, seed, time_budget_s):  # noqa:
             break
     if best_state is not None:
         model.load_state_dict(best_state)
-    return FittedHybrid(model, encoder)
+    fitted = FittedHybrid(model, encoder)
+    fitted.val_curve = curve
+    return fitted

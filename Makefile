@@ -1,4 +1,4 @@
-.PHONY: setup data lint type test smoke run-all report clean
+.PHONY: setup data lint type test smoke run-all flaml autopytorch report clean
 
 PYTHON ?= python
 PIP ?= pip
@@ -31,8 +31,21 @@ smoke:
 run-all:
 	$(PYTHON) -m nas_credit.cli download-data
 	$(PYTHON) -m nas_credit.cli run-optuna
+	$(PYTHON) -m nas_credit.cli run-multiobjective
+	$(PYTHON) -m nas_credit.cli build-ensemble --top-k 20
+	$(PYTHON) -m nas_credit.cli tune-lightgbm --n-trials 100
+	$(PYTHON) -m nas_credit.cli run-freeform --budget-s 300
 	$(PYTHON) -m nas_credit.cli run-llm
 	$(PYTHON) -m nas_credit.cli benchmark
+	$(PYTHON) scripts/render_results.py
+	@echo "Auto-PyTorch (make autopytorch, needs Docker) and FLAML (make flaml, nas-flaml env) run separately."
+
+flaml:
+	PYTHONPATH=src python -m nas_credit.flaml_ceiling --budget-s 300 --seeds 0,1,2
+
+autopytorch:
+	docker build --platform=linux/amd64 -t autopytorch-nas docker/autopytorch
+	$(PYTHON) -m nas_credit.cli run-autopytorch --budget-s 1800 --seeds 0,1,2
 
 clean:
 	rm -rf .mypy_cache .ruff_cache .pytest_cache

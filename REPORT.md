@@ -109,9 +109,9 @@ is simply not competitive here. Inference timing now measures only steady-state 
 on the preloaded ensemble (two warm-ups + median of 20 repeats), excluding container
 start-up and model loading.
 
-Cost accounting per seed: search 900 s wall-time, then a separately timed ensemble
-refit of 102 s on average (68–112 s). The fitted ensembles hold 2–3 members with
-0.67–2.60 M parameters in total (mean 1.73 M); the best single member is the same
+Cost accounting per seed (v2): search 1,815 s wall-time, then a separately timed ensemble
+refit of 85 s on average (68–117 s). The fitted ensembles hold 1–3 members with
+193k–1.54 M parameters in total (mean 733k); the best single member is the same
 193,186-parameter 200-wide batch-norm MLP in every seed. That member, translated
 into the project `MLPSpec` (`autopytorch_best`) and retrained with the shared
 Trainer and preprocessing (206,345 parameters with our categorical embeddings),
@@ -216,4 +216,5 @@ tests and the naming-rule checker on every push.
 See `DECISIONS.md` (10 entries): environment pins for an Intel-macOS CPU host
 (torch 2.2.2 / numpy<2 / pyarrow 16.1), llvm-openmp for LightGBM, Docker container
 fixes (swig, headless OpenCV, ConfigSpace pin), Auto-PyTorch validation-share mapping
-and 900 s × 5 seeds budget, PAY_* as embeddings (config switch), naming-rule timing.
+and budget (v1 900 s × 5 seeds, v2 1,800 s × 3 seeds), PAY_* as embeddings (config
+switch), naming-rule timing, plus the v2 decisions (CV protocol, CASH space, NSGA/ensemble).

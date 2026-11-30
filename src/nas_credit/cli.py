@@ -332,12 +332,18 @@ def run_freeform(
     )
 
 
-def benchmark_freeform(data: ExperimentData, experiment_config: ExperimentConfig) -> pd.DataFrame:
-    """Benchmark the best free-form predictor on test across seeds, if present."""
+def benchmark_freeform(
+    data: ExperimentData, experiment_config: ExperimentConfig
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Benchmark the best free-form predictor on test across seeds, if present.
+
+    Returns ``(test-metric rows, per-seed learning curves)``; the curves feed the
+    shared learning-curve figure so llm_freeform appears alongside the MLP methods.
+    """
     path = experiment_config.results_dir / "freeform_best.json"
     if not path.exists():
         logger.warning("No free-form result (%s) — run run-freeform first", path)
-        return pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame()
     best = json.loads(path.read_text(encoding="utf-8"))["best"]
     indices = data.indices
     x_raw = data.X_raw
@@ -350,6 +356,7 @@ def benchmark_freeform(data: ExperimentData, experiment_config: ExperimentConfig
     y_test = y_raw.iloc[indices.test].to_numpy()
     budget = float(best.get("fit_seconds", 300.0) * 2)
     rows = []
+    curves = []
     for seed in experiment_config.benchmark.seeds:
         predictor, proba, fit_seconds = score_on_test(
             Path(best["path"]), x_train, y_train, x_val, y_val, x_test, seed, budget
@@ -368,8 +375,11 @@ def benchmark_freeform(data: ExperimentData, experiment_config: ExperimentConfig
                 "epochs_run": 0,
             }
         )
+        # Its logged per-epoch validation ROC-AUC feeds the shared learning-curve figure.
+        curve = list(getattr(predictor, "val_curve", []))
+        curves.append({"method": "llm_freeform", "seed": seed, "val_auc_curve": curve})
         logger.info("llm_freeform seed=%d test ROC-AUC %.4f", seed, rows[-1]["test_roc_auc"])
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows), pd.DataFrame(curves)
 
 
 def local_trainval_indices(n_train: int, n_val: int) -> SplitIndices:
@@ -468,9 +478,10 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     results_frame = pd.concat(
         [results_frame, benchmark_ensemble(bench, experiment_config)], ignore_index=True
     )
-    results_frame = pd.concat(
-        [results_frame, benchmark_freeform(data, experiment_config)], ignore_index=True
-    )
+    freeform_rows, freeform_curves = benchmark_freeform(data, experiment_config)
+    results_frame = pd.concat([results_frame, freeform_rows], ignore_index=True)
+    if not freeform_curves.empty:
+        bench.histories = pd.concat([bench.histories, freeform_curves], ignore_index=True)
     lgbm_frame = run_lightgbm_reference(
         data.X_raw, data.y_raw, data.indices, experiment_config.benchmark
     )
@@ -507,6 +518,10 @@ def benchmark(config: str = CONFIG_OPTION) -> None:
     ) as handle:
         json.dump(baseline, handle, indent=2)
 
+    # Persist the per-epoch curves so the learning-curve figure is reproducible from results/.
+    bench.histories.to_json(
+        experiment_config.results_dir / "learning_curves.json", orient="records"
+    )
     plot_learning_curves(bench.histories, experiment_config.figures_dir / "learning_curves.png")
     plot_pareto(summary, experiment_config.figures_dir / "pareto_auc_vs_latency.png")
     typer.echo(summary.to_string(index=False))
