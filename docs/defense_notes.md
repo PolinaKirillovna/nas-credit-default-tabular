@@ -190,20 +190,24 @@ on train only; the split is persisted and shared; searches optimise validation s
 test appears only in `Benchmark` and in the container's final evaluation after its
 search finished; the LLM never receives test numbers.
 
-## Headline numbers to remember
-
-> Note: the numbers below are the **v1** results; the v2 re-run (per-layer CASH space,
-> CV objective, NSGA/ensemble, FLAML + larger Auto-PyTorch budget) replaces them once the
-> final benchmark completes. The conceptual sections above are already v2.
+## Headline numbers to remember (v2, 5-seed test ROC-AUC ± 95% CI)
 
 - Split 21,000/4,500/4,500; positives 22.1%.
-- Optuna: 60 trials, 1,057 s, 31 pruned; best val ROC-AUC 0.7923 (2-layer 25→86 GELU,
-  Adam lr 2.8e-3, 5,186 params) → test 0.7758 ± 0.0026.
-- LLM loop: 5 iterations, best val 0.7864 → test 0.7681 ± 0.0030.
-- Auto-PyTorch: 900 s search + ~102 s refit × 5 seeds → ensemble test 0.7645 ± 0.0134,
-  2–3 members, 0.67–2.60 M params; inference ≈6.0 s per 1k rows vs ≈1 ms for the
-  Optuna MLP. Best single member (193,186 params, identical in all seeds) retrained
-  with our Trainer: 0.7655 ± 0.0045 — on the shared learning-curve figure.
-- LightGBM reference: test 0.7788 (deterministic → zero-width CI); naive prior: 0.5.
-- Validation→test gap of the Optuna winner (0.792→0.776) = winner's curse over 60
-  trials; expected and honest.
+- **Test ranking:** LightGBM tuned (Optuna, same CV) **0.7844 ± 0.0012** > FLAML ceiling
+  0.7830 > **NSGA-II production point 0.7820 ± 0.0012** (6,297 params, 1.6 ms/1k — best NAS
+  method, smallest and fastest) > Caruana ensemble 0.7811 > **Optuna TPE 0.7809 ± 0.0015**
+  (9,169 params) > LightGBM defaults 0.7788 > **LLM free-form 0.7745 ± 0.0025** (hybrid) >
+  Auto-PyTorch ensemble 0.7709 ± 0.0181 > **LLM CASH-constrained 0.7692** (comparison) >
+  Auto-PyTorch best member 0.7645 > naive 0.5.
+- **Optuna search (v2):** 148 trials, best **CV** ROC-AUC 0.7874 (CV objective, per-layer
+  CASH space, Hyperband). The CV selection shrinks v1's winner's-curse gap (v1 single-val
+  0.792 → test 0.776).
+- **Free-form LLM:** 5 self-written PyTorch families; tokenizer models (FT-Transformer
+  0.7850, FT-Mixer 0.7844, hybrid 0.7852) best on *validation* but within ±0.001 (CPU
+  noise — NOT a real ordering); on test the hybrid is 0.7745. Single-val selection vs the
+  CV-selected Optuna explains the drop. The CASH-restricted loop (0.7692) is weaker — the
+  restriction hurts.
+- **Key talking points:** (1) a tuned GBM still beats all NAS here — honest; (2) the
+  multi-objective production point is the best *and* smallest NAS model; (3) ensembling
+  helped CV (OOF 0.7888) but not test; (4) the test benchmark — not validation — sets the
+  ranking; (5) Auto-PyTorch stays ~1000× slower at inference.
